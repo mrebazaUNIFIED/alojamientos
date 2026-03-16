@@ -1,124 +1,162 @@
-import React, { useState } from "react";
-
+import React, { useState, useEffect, useCallback } from "react";
+import { router, usePage } from "@inertiajs/react";
+import { Slider, Rating, Box, Typography, Button } from "@mui/material";
+import debounce from "lodash/debounce";
 
 export default function SearchFilters({ onShowMap }) {
-    const [filters, setFilters] = useState({
-        rating: {
-            fantastic: false,
-            veryGood: false,
-            good: false,
-            pleasant: false
-        },
-        propertyType: {
-            apartments: false,
-            hotels: false,
-            homes: false,
-            hostels: false,
-            bnb: false,
-            lodges: false,
-            cottages: false,
-            camping: false,
-            resorts: false,
-            villas: false,
-            loveHotels: false
-        }
-    });
+    const { filters: urlFilters } = usePage().props;
 
-    const handleFilterChange = (category, key) => {
-        setFilters(prev => ({
-            ...prev,
-            [category]: {
-                ...prev[category],
-                [key]: !prev[category][key]
-            }
-        }));
+    const [priceRange, setPriceRange] = useState([
+        parseInt(urlFilters.minPrice) || 0,
+        parseInt(urlFilters.maxPrice) || 1000,
+    ]);
+    const [minRating, setMinRating] = useState(urlFilters.minRating || 0);
+
+    // Actualizar URL con los nuevos filtros
+    const updateFilters = useCallback(
+        debounce((newPriceRange, newRating) => {
+            const params = {
+                ...urlFilters,
+                minPrice: newPriceRange[0],
+                maxPrice: newPriceRange[1],
+                minRating: newRating > 0 ? newRating : undefined,
+            };
+
+            // Eliminar undefined para que no aparezcan en la URL
+            Object.keys(params).forEach(key => params[key] === undefined && delete params[key]);
+
+            router.get(route("search.results"), params, {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            });
+        }, 500),
+        [urlFilters]
+    );
+
+    const handlePriceChange = (event, newValue) => {
+        setPriceRange(newValue);
+        updateFilters(newValue, minRating);
     };
 
-    const ratingOptions = [
-        { key: 'fantastic', label: 'Fantástico: 9 o más', count: 580 },
-        { key: 'veryGood', label: 'Muy bien: 8 o más', count: 1107 },
-        { key: 'good', label: 'Bien: 7 o más', count: 1373 },
-        { key: 'pleasant', label: 'Agradable: 6 o más', count: 1455 }
-    ];
+    const handleRatingChange = (event, newValue) => {
+        setMinRating(newValue);
+        updateFilters(priceRange, newValue);
+    };
 
-    const propertyTypes = [
-        { key: 'apartments', label: 'Apartamentos', count: 1131 },
-        { key: 'hotels', label: 'Hoteles', count: 330 },
-        { key: 'homes', label: 'Habitaciones en casas particulares', count: 176 },
-        { key: 'hostels', label: 'Hostales y pensiones', count: 83 },
-        { key: 'bnb', label: 'Bed and breakfasts', count: 48 },
-        { key: 'lodges', label: 'Albergues', count: 40 },
-        { key: 'cottages', label: 'Casas y chalets', count: 14 },
-        { key: 'camping', label: 'Campings', count: 7 },
-        { key: 'resorts', label: 'Resorts', count: 2 },
-        { key: 'villas', label: 'Villas', count: 2 },
-        { key: 'loveHotels', label: 'Love hotels', count: 2 }
-    ];
+    const clearFilters = () => {
+        setPriceRange([0, 1000]);
+        setMinRating(0);
+        
+        const params = { ...urlFilters };
+        delete params.minPrice;
+        delete params.maxPrice;
+        delete params.minRating;
+
+        router.get(route("search.results"), params, {
+            preserveState: true,
+            preserveScroll: true,
+        });
+    };
 
     return (
-        <div className="bg-white rounded-lg border border-gray-200 sticky top-24">
+        <div className="sticky top-24 space-y-4">
             {/* Map View Button */}
-            <div className="p-4 border-b">
-                <button 
-                    onClick={() => onShowMap && onShowMap()}
-                    className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded font-medium hover:bg-blue-700 transition"
-                >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    Ver en el mapa
-                </button>
+            <div className="relative h-48 overflow-hidden rounded-xl shadow-lg group cursor-pointer" onClick={onShowMap}>
+                <div className="absolute inset-0">
+                    <iframe
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15606.345778935445!2d-77.03663!3d-12.0463731!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9105c8b5d35662c7%3A0x14206cb9cc452e4a!2sLima%2C%20Per%C3%BA!5e0!3m2!1ses!2spe!4v1234567890"
+                        width="100%"
+                        height="100%"
+                        style={{ border: 0 }}
+                        allowFullScreen=""
+                        loading="lazy"
+                        className="grayscale-[30%] brightness-95 group-hover:scale-110 transition-transform duration-500"
+                    />
+                </div>
+                <div className="absolute inset-0 bg-brand-navy/20 group-hover:bg-brand-navy/10 transition-colors" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                    <button className="bg-brand-navy text-white px-5 py-2.5 rounded-full text-sm font-bold shadow-xl hover:bg-brand-orange hover:scale-105 transition-all">
+                        Ver en el Mapa
+                    </button>
+                </div>
             </div>
 
-            <div className="p-4">
-                <h3 className="font-bold text-lg mb-4">Filtrar por:</h3>
+            {/* Filtros */}
+            <div className="p-6 bg-white rounded-2xl shadow-xl border border-gray-100">
+                <div className="flex items-center justify-between mb-6">
+                    <h3 className="font-black text-brand-navy uppercase tracking-wider text-sm">Filtros</h3>
+                    {(urlFilters.minPrice || urlFilters.maxPrice || urlFilters.minRating) && (
+                        <button 
+                            onClick={clearFilters}
+                            className="text-xs font-bold text-brand-orange hover:underline"
+                        >
+                            Limpiar
+                        </button>
+                    )}
+                </div>
 
-                {/* Rating Filter */}
-                <div className="mb-6">
-                    <h4 className="font-semibold text-gray-900 mb-3">Puntuación</h4>
-                    <div className="space-y-2">
-                        {ratingOptions.map(option => (
-                            <label 
-                                key={option.key}
-                                className="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded"
-                            >
-                                <div className="flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
-                                        checked={filters.rating[option.key]}
-                                        onChange={() => handleFilterChange('rating', option.key)}
-                                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                                    />
-                                    <span className="text-sm text-gray-700">{option.label}</span>
-                                </div>
-                                <span className="text-sm text-gray-500">{option.count}</span>
-                            </label>
-                        ))}
+                {/* Price Filter */}
+                <div className="mb-8">
+                    <Typography className="font-bold text-brand-navy mb-4" variant="subtitle2">
+                        Rango de Precio (S/)
+                    </Typography>
+                    <Box px={1}>
+                        <Slider
+                            value={priceRange}
+                            onChange={handlePriceChange}
+                            valueLabelDisplay="auto"
+                            min={0}
+                            max={2000}
+                            step={50}
+                            sx={{
+                                color: '#F16E22',
+                                '& .MuiSlider-thumb': {
+                                    backgroundColor: '#fff',
+                                    border: '2px solid currentColor',
+                                },
+                            }}
+                        />
+                    </Box>
+                    <div className="flex justify-between mt-2">
+                        <span className="text-xs font-bold text-brand-body/60">S/ {priceRange[0]}</span>
+                        <span className="text-xs font-bold text-brand-body/60">S/ {priceRange[1]}+</span>
                     </div>
                 </div>
 
-                {/* Property Type Filter */}
+                {/* Rating Filter */}
                 <div>
-                    <h4 className="font-semibold text-gray-900 mb-3">Tipo de alojamiento</h4>
-                    <div className="space-y-2 max-h-80 overflow-y-auto">
-                        {propertyTypes.map(type => (
-                            <label 
-                                key={type.key}
-                                className="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded"
-                            >
-                                <div className="flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
-                                        checked={filters.propertyType[type.key]}
-                                        onChange={() => handleFilterChange('propertyType', type.key)}
-                                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                                    />
-                                    <span className="text-sm text-gray-700">{type.label}</span>
-                                </div>
-                                <span className="text-sm text-gray-500">{type.count}</span>
-                            </label>
-                        ))}
+                    <Typography className="font-bold text-brand-navy mb-4" variant="subtitle2">
+                        Puntuación mínima
+                    </Typography>
+                    <div className="flex flex-col gap-3">
+                        <Box display="flex" alignItems="center" gap={1}>
+                            <span className="text-sm font-black bg-brand-navy text-white px-2 py-1 rounded-lg">
+                                {minRating > 0 ? parseFloat(minRating).toFixed(1) : '0.0'}
+                            </span>
+                            <span className="text-xs font-bold text-brand-navy">o más</span>
+                        </Box>
+                        
+                        <div className="grid grid-cols-2 gap-2 mt-2">
+                            {[
+                                { val: 9, label: '9+ Fantástico' },
+                                { val: 8, label: '8+ Muy bien' },
+                                { val: 7, label: '7+ Bien' },
+                                { val: 0, label: 'Cualquiera' }
+                            ].map((score) => (
+                                <button
+                                    key={score.val}
+                                    onClick={() => handleRatingChange(null, score.val)}
+                                    className={`text-left px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-tight transition-all border ${
+                                        minRating == score.val 
+                                        ? 'bg-brand-orange text-white border-brand-orange shadow-md' 
+                                        : 'bg-brand-surface text-brand-navy border-transparent hover:border-brand-orange/30'
+                                    }`}
+                                >
+                                    {score.label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>

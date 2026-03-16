@@ -11,6 +11,9 @@ export default function UpdateProfileInformation({ mustVerifyEmail, status, clas
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: user.name,
         email: user.email,
+        phone: user.phone || '',
+        document_number: user.document_number || '',
+        gender: user.gender || '',
     });
 
     const submit = (e) => {
@@ -21,71 +24,117 @@ export default function UpdateProfileInformation({ mustVerifyEmail, status, clas
 
     return (
         <section className={className}>
-            <header>
-                <h2 className="text-lg font-medium text-gray-900">Profile Information</h2>
-
-                <p className="mt-1 text-sm text-gray-600">
-                    Update your account's profile information and email address.
+            <header className="mb-6">
+                <p className="text-sm text-brand-body/60 font-medium">
+                    Actualiza la información detallada de tu cuenta para una mejor experiencia.
                 </p>
             </header>
 
-            <form onSubmit={submit} className="mt-6 space-y-6">
-                <div>
-                    <InputLabel htmlFor="name" value="Name" />
+            <form onSubmit={submit} className="space-y-6 max-w-2xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Nombre */}
+                    <div className="col-span-1 md:col-span-2">
+                        <InputLabel htmlFor="name" value="Nombre Completo" className="text-brand-navy font-bold mb-1.5" />
+                        <TextInput
+                            id="name"
+                            className="mt-1 block w-full rounded-xl border-brand-border focus:border-brand-orange focus:ring-brand-orange"
+                            value={data.name}
+                            onChange={(e) => setData('name', e.target.value)}
+                            required
+                            autoComplete="name"
+                        />
+                        <InputError className="mt-2" message={errors.name} />
+                    </div>
 
-                    <TextInput
-                        id="name"
-                        className="mt-1 block w-full"
-                        value={data.name}
-                        onChange={(e) => setData('name', e.target.value)}
-                        required
-                        isFocused
-                        autoComplete="name"
-                    />
+                    {/* Email */}
+                    <div className="col-span-1 md:col-span-2">
+                        <InputLabel htmlFor="email" value="Correo Electrónico" className="text-brand-navy font-bold mb-1.5" />
+                        <TextInput
+                            id="email"
+                            type="email"
+                            className="mt-1 block w-full rounded-xl border-brand-border focus:border-brand-orange focus:ring-brand-orange"
+                            value={data.email}
+                            onChange={(e) => setData('email', e.target.value)}
+                            required
+                            autoComplete="username"
+                        />
+                        <InputError className="mt-2" message={errors.email} />
+                    </div>
 
-                    <InputError className="mt-2" message={errors.name} />
-                </div>
+                    {/* DNI */}
+                    <div>
+                        <InputLabel htmlFor="document_number" value="DNI / Documento" className="text-brand-navy font-bold mb-1.5" />
+                        <TextInput
+                            id="document_number"
+                            className="mt-1 block w-full rounded-xl border-brand-border focus:border-brand-orange focus:ring-brand-orange"
+                            value={data.document_number}
+                            onChange={(e) => setData('document_number', e.target.value)}
+                            placeholder="Número de documento"
+                        />
+                        <InputError className="mt-2" message={errors.document_number} />
+                    </div>
 
-                <div>
-                    <InputLabel htmlFor="email" value="Email" />
+                    {/* Teléfono */}
+                    <div>
+                        <InputLabel htmlFor="phone" value="Teléfono / WhatsApp" className="text-brand-navy font-bold mb-1.5" />
+                        <TextInput
+                            id="phone"
+                            className="mt-1 block w-full rounded-xl border-brand-border focus:border-brand-orange focus:ring-brand-orange"
+                            value={data.phone}
+                            onChange={(e) => setData('phone', e.target.value)}
+                            placeholder="+51 ..."
+                        />
+                        <InputError className="mt-2" message={errors.phone} />
+                    </div>
 
-                    <TextInput
-                        id="email"
-                        type="email"
-                        className="mt-1 block w-full"
-                        value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
-                        required
-                        autoComplete="username"
-                    />
-
-                    <InputError className="mt-2" message={errors.email} />
+                    {/* Género */}
+                    <div className="col-span-1 md:col-span-2">
+                        <InputLabel htmlFor="gender" value="Género" className="text-brand-navy font-bold mb-1.5" />
+                        <select
+                            id="gender"
+                            className="mt-1 block w-full rounded-xl border-brand-border focus:border-brand-orange focus:ring-brand-orange bg-white py-2 px-3 text-brand-body"
+                            value={data.gender}
+                            onChange={(e) => setData('gender', e.target.value)}
+                        >
+                            <option value="">Selecciona una opción</option>
+                            <option value="male">Masculino</option>
+                            <option value="female">Femenino</option>
+                            <option value="other">Otro</option>
+                            <option value="prefer_not">Prefiero no decir</option>
+                        </select>
+                        <InputError className="mt-2" message={errors.gender} />
+                    </div>
                 </div>
 
                 {mustVerifyEmail && user.email_verified_at === null && (
-                    <div>
-                        <p className="text-sm mt-2 text-gray-800">
-                            Your email address is unverified.
+                    <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-100">
+                        <p className="text-sm text-brand-navy font-medium">
+                            Tu dirección de correo electrónico no está verificada.
                             <Link
                                 href={route('verification.send')}
                                 method="post"
                                 as="button"
-                                className="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                                className="ml-2 underline text-brand-orange hover:text-orange-600 font-bold"
                             >
-                                Click here to re-send the verification email.
+                                Haz clic aquí para reenviar el correo de verificación.
                             </Link>
                         </p>
 
                         {status === 'verification-link-sent' && (
-                            <div className="mt-2 font-medium text-sm text-green-600">
-                                A new verification link has been sent to your email address.
+                            <div className="mt-2 text-sm text-green-600 font-bold">
+                                Se ha enviado un nuevo enlace de verificación a tu correo electrónico.
                             </div>
                         )}
                     </div>
                 )}
 
-                <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
+                <div className="flex items-center gap-4 pt-4">
+                    <button 
+                        disabled={processing}
+                        className="bg-brand-orange text-white px-8 py-3 rounded-xl font-bold hover:bg-orange-600 transition-all shadow-lg shadow-brand-orange/20 disabled:opacity-50"
+                    >
+                        Guardar Cambios
+                    </button>
 
                     <Transition
                         show={recentlySuccessful}
@@ -94,7 +143,12 @@ export default function UpdateProfileInformation({ mustVerifyEmail, status, clas
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p className="text-sm text-gray-600">Saved.</p>
+                        <p className="text-sm text-green-600 font-bold flex items-center gap-1">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
+                            </svg>
+                            ¡Guardado con éxito!
+                        </p>
                     </Transition>
                 </div>
             </form>

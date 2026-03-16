@@ -1,0 +1,50 @@
+.glass-effect {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.blob-bg {
+    position: absolute;
+    z-index: 0; /* era -1, lo subimos a 0 para que no quede detrás del body */
+    filter: blur(60px);
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.pattern-dots {
+    background-image: radial-gradient(currentColor 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+    /* currentColor toma el valor de text-brand-primary/10 que aplicas con Tailwind */
+}
+
+/* Border radius scoped solo a la página Index */
+.index-page {
+    --radius: 0.25rem; /* rounded     */
+    --radius-lg: 0.5rem; /* rounded-lg  */
+    --radius-xl: 0.75rem; /* rounded-xl  */
+    --radius-full: 9999px; /* rounded-full */
+}
+
+.index-page * {
+    border-radius: var(--radius);
+}
+.index-page .rounded-lg {
+    border-radius: var(--radius-lg) !important;
+}
+.index-page .rounded-xl {
+    border-radius: var(--radius-xl) !important;
+}
+.index-page .rounded-2xl {
+    border-radius: 1rem !important;
+}
+.index-page .rounded-3xl {
+    border-radius: 1.5rem !important;
+}
+.index-page .rounded-full {
+    border-radius: var(--radius-full) !important;
+}
+.index-page .rounded-none {
+    border-radius: 0 !important;
+}

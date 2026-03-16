@@ -10,21 +10,28 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RedirectIfAuthenticated
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     */
-    public function handle(Request $request, Closure $next, string ...$guards): Response
-    {
-        $guards = empty($guards) ? [null] : $guards;
+  /**
+   * Handle an incoming request.
+   *
+   * @param \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response) $next
+   */
+  public function handle(Request $request, Closure $next, string ...$guards): Response
+  {
+    $guards = empty($guards) ? [null] : $guards;
 
-        foreach ($guards as $guard) {
-            if (Auth::guard($guard)->check()) {
-                return redirect(RouteServiceProvider::HOME);
-            }
-        }
+    foreach ($guards as $guard) {
+      if (Auth::guard($guard)->check()) {
+        $user = Auth::guard($guard)->user();
 
-        return $next($request);
+        // ← reemplaza el return redirect(RouteServiceProvider::HOME) por esto:
+        return redirect(match ($user->role) {
+          'admin' => route('admin.dashboard'),
+          'host' => route('host.dashboard'),
+          default => route('home'),
+        });
+      }
     }
+
+    return $next($request);
+  }
 }

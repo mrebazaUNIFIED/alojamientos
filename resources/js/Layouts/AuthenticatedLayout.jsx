@@ -8,6 +8,14 @@ import { Link } from '@inertiajs/react';
 export default function Authenticated({ user, header, children }) {
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
 
+    const getDashboardRoute = () => {
+        if (user.role === 'admin') return route('admin.dashboard');
+        if (user.role === 'host') return route('host.dashboard');
+        return route('home'); // Guest goes to home
+    };
+
+    const dashboardRoute = getDashboardRoute();
+
     return (
         <div className="min-h-screen bg-gray-100">
             <nav className="bg-white border-b border-gray-100">
@@ -21,7 +29,7 @@ export default function Authenticated({ user, header, children }) {
                             </div>
 
                             <div className="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                                <NavLink href={route('dashboard')} active={route().current('dashboard')}>
+                                <NavLink href={dashboardRoute} active={route().current('dashboard')}>
                                     Dashboard
                                 </NavLink>
                             </div>
@@ -92,7 +100,7 @@ export default function Authenticated({ user, header, children }) {
 
                 <div className={(showingNavigationDropdown ? 'block' : 'hidden') + ' sm:hidden'}>
                     <div className="pt-2 pb-3 space-y-1">
-                        <ResponsiveNavLink href={route('dashboard')} active={route().current('dashboard')}>
+                        <ResponsiveNavLink href={dashboardRoute} active={route().current('dashboard')}>
                             Dashboard
                         </ResponsiveNavLink>
                     </div>
