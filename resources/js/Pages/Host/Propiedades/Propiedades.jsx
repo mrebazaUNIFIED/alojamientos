@@ -19,6 +19,8 @@ import {
     FiPauseCircle,
     FiChevronLeft,
     FiChevronRight,
+    FiCamera,
+    FiImage,
 } from "react-icons/fi";
 import DashboardLayout from "@/Pages/DashboardLayout";
 import { LocationPicker } from "@/Components/map/LocationPicker";
@@ -134,26 +136,27 @@ const PropertyForm = ({ property, amenities = [], onClose }) => {
         phone: property?.phone ?? "",
         email: property?.email ?? "",
         website: property?.website ?? "",
-        check_in_from: property?.check_in_from ?? "14:00",
-        check_out_until: property?.check_out_until ?? "12:00",
         cancellation_policy: property?.cancellation_policy ?? "",
         amenity_ids: property?.amenities?.map((a) => a.id) ?? [],
         min_stay_nights: property?.min_stay_nights ?? 1,
         latitude: property?.latitude ?? "",
         longitude: property?.longitude ?? "",
+        cover_image: null,
     });
+
+    const [preview, setPreview] = useState(property?.cover_image ? `/storage/${property.cover_image}` : null);
 
     // STEPPER
     const [currentStep, setCurrentStep] = useState(1);
-    const totalSteps = 5;
-
     const steps = [
         { title: "Básico" },
         { title: "Amenidades" },
         { title: "Ubicación" },
         { title: "Contacto" },
         { title: "Políticas" },
+        { title: "Resumen" },
     ];
+    const totalSteps = steps.length;
 
     const handleNext = () =>
         setCurrentStep((prev) => Math.min(prev + 1, totalSteps));
@@ -163,16 +166,21 @@ const PropertyForm = ({ property, amenities = [], onClose }) => {
         e.preventDefault();
         console.log("Submitting property data:", data);
         
+        // Inertia put doesn't support file uploads well in some versions/configs, 
+        // often easier to use post with _method: 'PUT' if needed, but let's try standard first.
+        // Actually, for files in Inertia, we should use post and spoof the method if updating.
+        
         if (isEdit) {
-            put(route("host.properties.update"), { 
+            post(route("host.properties.update"), { 
+                forceFormData: true,
                 onSuccess: onClose,
                 onError: (err) => {
                     console.error("Update errors:", err);
-                    // Force step 1 if there are basic errors, etc could be added here
                 }
             });
         } else {
             post(route("host.properties.store"), { 
+                forceFormData: true,
                 onSuccess: onClose,
                 onError: (err) => {
                     console.error("Store errors:", err);
@@ -245,26 +253,94 @@ const PropertyForm = ({ property, amenities = [], onClose }) => {
             <div className="min-h-[320px]">
                 {currentStep === 1 && (
                     <div className="space-y-5">
-                        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                            Información básica
-                        </p>
-                        <InputField
-                            label="Nombre del hostal"
-                            icon={FiHome}
-                            value={data.name}
-                            onChange={(e) => setData("name", e.target.value)}
-                            error={errors.name}
-                            placeholder="Hostal El Sol"
-                        />
-                        <TextAreaField
-                            label="Descripción"
-                            value={data.description}
-                            onChange={(e) =>
-                                setData("description", e.target.value)
-                            }
-                            error={errors.description}
-                            placeholder="Describe tu propiedad..."
-                        />
+                        <div className="flex flex-col sm:flex-row gap-6 mb-2">
+                             {/* Imagen de Portada como "Logo" */}
+                            <div className="shrink-0">
+                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                                    Portada
+                                </p>
+                                <div className="relative group w-32 h-32">
+                                    <div className={`w-full h-full rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center overflow-hidden bg-gray-50 
+                                        ${errors.cover_image ? 'border-red-300 bg-red-50' : 'border-gray-200 hover:border-blue-400 hover:bg-blue-50/30'}`}>
+                                        
+                                        {preview ? (
+                                            <div className="relative w-full h-full">
+                                                <img 
+                                                    src={preview} 
+                                                    alt="Vista previa" 
+                                                    className="w-full h-full object-cover"
+                                                />
+                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                                    <button 
+                                                        type="button"
+                                                        onClick={() => document.getElementById('cover_image_input').click()}
+                                                        className="p-1.5 bg-white rounded-full text-gray-700 hover:text-blue-600 transition shadow-lg"
+                                                    >
+                                                        <FiCamera className="text-sm" />
+                                                    </button>
+                                                    <button 
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setData('cover_image', null);
+                                                            setPreview(null);
+                                                        }}
+                                                        className="p-1.5 bg-white rounded-full text-red-500 hover:text-red-700 transition shadow-lg"
+                                                    >
+                                                        <FiX className="text-sm" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => document.getElementById('cover_image_input').click()}
+                                                className="flex flex-col items-center gap-1 text-gray-400 group-hover:text-blue-500 transition px-2"
+                                            >
+                                                <FiImage className="text-2xl" />
+                                                <p className="text-[10px] font-bold text-center leading-tight">Subir portada</p>
+                                            </button>
+                                        )}
+                                    </div>
+                                    <input 
+                                        id="cover_image_input"
+                                        type="file" 
+                                        className="hidden" 
+                                        accept="image/*"
+                                        onChange={(e) => {
+                                            const file = e.target.files[0];
+                                            if (file) {
+                                                setData('cover_image', file);
+                                                setPreview(URL.createObjectURL(file));
+                                            }
+                                        }}
+                                    />
+                                </div>
+                                {errors.cover_image && <p className="text-red-500 text-[10px] mt-1 font-medium">{errors.cover_image}</p>}
+                            </div>
+
+                            <div className="flex-1 space-y-5">
+                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                                    Información básica
+                                </p>
+                                <InputField
+                                    label="Nombre del hostal"
+                                    icon={FiHome}
+                                    value={data.name}
+                                    onChange={(e) => setData("name", e.target.value)}
+                                    error={errors.name}
+                                    placeholder="Hostal El Sol"
+                                />
+                                <TextAreaField
+                                    label="Descripción"
+                                    value={data.description}
+                                    onChange={(e) =>
+                                        setData("description", e.target.value)
+                                    }
+                                    error={errors.description}
+                                    placeholder="Describe tu propiedad..."
+                                />
+                            </div>
+                        </div>
                     </div>
                 )}
 
@@ -440,31 +516,11 @@ const PropertyForm = ({ property, amenities = [], onClose }) => {
                 )}
 
                 {currentStep === 5 && (
-                    <div className="space-y-5">
+                    <div className="space-y-5 animate-in fade-in slide-in-from-bottom-4">
                         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                             Políticas
                         </p>
-                        <div className="grid grid-cols-3 gap-3">
-                            <InputField
-                                label="Check-in"
-                                icon={FiClock}
-                                value={data.check_in_from}
-                                onChange={(e) =>
-                                    setData("check_in_from", e.target.value)
-                                }
-                                error={errors.check_in_from}
-                                type="time"
-                            />
-                            <InputField
-                                label="Check-out"
-                                icon={FiClock}
-                                value={data.check_out_until}
-                                onChange={(e) =>
-                                    setData("check_out_until", e.target.value)
-                                }
-                                error={errors.check_out_until}
-                                type="time"
-                            />
+                        <div className="grid grid-cols-2 gap-3">
                             <InputField
                                 label="Mín. noches"
                                 value={data.min_stay_nights}
@@ -485,6 +541,54 @@ const PropertyForm = ({ property, amenities = [], onClose }) => {
                             error={errors.cancellation_policy}
                             placeholder="Describe tu política de cancelación..."
                         />
+                    </div>
+                )}
+
+                {currentStep === 6 && (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+                        <div className="flex items-center gap-3 pb-2">
+                             <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+                                <FiCheckCircle className="text-xl" />
+                             </div>
+                             <div>
+                                <h3 className="font-bold text-gray-900">Resumen y Confirmación</h3>
+                                <p className="text-sm text-gray-500">Revisa que todo esté correcto antes de guardar.</p>
+                             </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
+                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Información Principal</p>
+                                <h4 className="font-semibold text-gray-900 leading-tight mb-1">{data.name || 'Sin nombre'}</h4>
+                                <p className="text-xs text-gray-500">{data.district}, {data.city}</p>
+                                <p className="text-xs text-gray-500 mt-2 line-clamp-2">{data.description || 'Sin descripción'}</p>
+                            </div>
+
+                            <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
+                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Contacto y Políticas</p>
+                                <div className="space-y-1">
+                                    <p className="text-xs text-gray-600 flex items-center gap-2"><FiPhone className="text-[10px]"/> {data.phone || 'N/A'}</p>
+                                    <p className="text-xs text-gray-600 flex items-center gap-2"><FiMail className="text-[10px]"/> {data.email || 'N/A'}</p>
+                                    <p className="text-xs text-gray-600 mt-2"><span className="font-bold">Mín. noches:</span> {data.min_stay_nights}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100 flex items-center gap-4">
+                            <div className="w-16 h-16 rounded-xl overflow-hidden border border-blue-200 bg-white shrink-0">
+                                {preview ? (
+                                    <img src={preview} className="w-full h-full object-cover" alt="Portada" />
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-blue-200"><FiImage size={24}/></div>
+                                )}
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-xs font-bold text-blue-800">Casi listo</p>
+                                <p className="text-[11px] text-blue-600 leading-snug">
+                                    {isEdit ? 'Se actualizará la información de tu propiedad.' : 'Se registrará tu nueva propiedad en el sistema.'}
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>
@@ -529,7 +633,10 @@ const PropertyForm = ({ property, amenities = [], onClose }) => {
                     {currentStep < totalSteps ? (
                         <button
                             type="button"
-                            onClick={handleNext}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                handleNext();
+                            }}
                             className="flex items-center gap-2 px-8 py-2.5 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white transition"
                         >
                             Siguiente
@@ -539,18 +646,18 @@ const PropertyForm = ({ property, amenities = [], onClose }) => {
                         <button
                             type="submit"
                             disabled={processing}
-                            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-8 py-2.5 rounded-xl text-sm font-medium transition"
+                            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white px-8 py-2.5 rounded-xl text-sm font-bold transition shadow-lg shadow-emerald-100"
                         >
                             {processing ? (
                                 <FiLoader className="animate-spin" />
                             ) : (
-                                <FiSave />
+                                <FiCheckCircle />
                             )}
                             {processing
                                 ? "Guardando..."
                                 : isEdit
-                                  ? "Guardar cambios"
-                                  : "Registrar propiedad"}
+                                  ? "Confirmar cambios"
+                                  : "Finalizar registro"}
                         </button>
                     )}
                 </div>
@@ -565,8 +672,16 @@ const PropertyCard = ({ property, onEdit }) => (
         {/* ... igual que antes ... */}
         <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center shrink-0">
-                    <FiHome className="text-blue-500 text-xl" />
+                <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center shrink-0 overflow-hidden">
+                    {property.cover_image ? (
+                        <img 
+                            src={`/storage/${property.cover_image}`} 
+                            alt={property.name} 
+                            className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        <FiHome className="text-blue-500 text-xl" />
+                    )}
                 </div>
                 <div>
                     <h3 className="font-semibold text-gray-900">
@@ -596,16 +711,11 @@ const PropertyCard = ({ property, onEdit }) => (
             </div>
         )}
 
-        <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-3 gap-3 text-xs text-gray-500">
+        <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
             <span className="flex items-center gap-1">
-                <FiClock />
-                Check-in:{" "}
-                <b className="text-gray-700">{property.check_in_from}</b>
-            </span>
-            <span className="flex items-center gap-1">
-                <FiClock />
-                Check-out:{" "}
-                <b className="text-gray-700">{property.check_out_until}</b>
+                <FiFileText />
+                Política de cancelación:{" "}
+                <b className="text-gray-700 truncate max-w-[150px]">{property.cancellation_policy || 'Estándar'}</b>
             </span>
             <span className="flex items-center gap-1">
                 <FiFileText />

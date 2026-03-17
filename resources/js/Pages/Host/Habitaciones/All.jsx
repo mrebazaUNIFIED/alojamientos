@@ -1,7 +1,7 @@
 import React from "react";
 import DashboardLayout from "@/Pages/DashboardLayout";
 import { Head, Link, router } from "@inertiajs/react";
-import { BedDouble, Plus, Edit2, Archive, CheckCircle2, ChevronRight, ChevronLeft } from "lucide-react";
+import { BedDouble, Plus, Edit2, Archive, CheckCircle2, ChevronRight, ChevronLeft, LayoutGrid } from "lucide-react";
 
 const StatCard = ({ label, value, Icon }) => (
     <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
@@ -34,7 +34,7 @@ export default function HabitacionesIndex({ rooms = { data: [] }, kpis = { total
                     className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-white rounded-xl transition-all"
                     style={{ backgroundColor: "#F16E22" }}
                 >
-                    <Plus size={16} /> Agregar Habitación
+                    <Plus size={16} /> Agregar Tipo de Habitación
                 </Link>
             </div>
 
@@ -93,12 +93,14 @@ export default function HabitacionesIndex({ rooms = { data: [] }, kpis = { total
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-2">
-                                            <button className="p-2 text-gray-400 hover:text-[#4A90E2] hover:bg-[#4A90E2]/10 rounded-lg transition-colors" title="Editar">
-                                                <Edit2 size={16} />
-                                            </button>
-                                            <button className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Desactivar">
-                                                <Archive size={16} />
-                                            </button>
+                                            <Link
+                                                href={route('host.rooms.units', r.id)}
+                                                className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                                title="Ver Unidades"
+                                            >
+                                                <LayoutGrid size={16} />
+                                            </Link>
+
                                         </div>
                                     </td>
                                 </tr>

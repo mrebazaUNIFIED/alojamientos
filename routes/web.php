@@ -210,6 +210,13 @@ Route::middleware(['auth', 'profile.completed'])->group(function () {
       Route::get('/new', [HostRoomsController::class, 'create'])->name('new');
       Route::post('/', [HostRoomsController::class, 'store'])->name('store');
 
+      // Gestión de unidades individuales
+      Route::get('/{roomType}/units', [HostRoomsController::class, 'units'])->name('units');
+      Route::get('/unit/{room}/edit', [HostRoomsController::class, 'editUnit'])->name('units.edit');
+      Route::post('/unit/{room}', [HostRoomsController::class, 'updateUnit'])->name('units.update');
+      Route::post('/unit/{room}/images', [HostRoomsController::class, 'uploadImage'])->name('units.images.store');
+      Route::delete('/unit/images/{image}', [HostRoomsController::class, 'destroyImage'])->name('units.images.destroy');
+
       Route::prefix('categories')->name('categories.')->group(function () {
         Route::get('/', [HostRoomsController::class, 'categories'])->name('index');
         Route::post('/', [HostRoomsController::class, 'storeCategory'])->name('store');
@@ -239,7 +246,7 @@ Route::middleware(['auth', 'profile.completed'])->group(function () {
       Route::get('/', [HostPropertyController::class, 'index'])->name('index');       // Ver su propiedad (o formulario si no tiene)
       Route::post('/', [HostPropertyController::class, 'store'])->name('store');      // Registrar propiedad
       Route::get('/edit', [HostPropertyController::class, 'edit'])->name('edit');     // Editar
-      Route::put('/', [HostPropertyController::class, 'update'])->name('update');     // Guardar edición
+      Route::post('/update', [HostPropertyController::class, 'update'])->name('update');     // Guardar edición
     });
   });
 

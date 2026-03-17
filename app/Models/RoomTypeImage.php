@@ -13,6 +13,7 @@ class RoomTypeImage extends Model
   protected $fillable = [
     'room_type_id',
     'path',
+    'disk',
     'alt_text',
     'sort_order',
     'is_cover',

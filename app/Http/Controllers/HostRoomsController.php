@@ -11,8 +11,11 @@ use App\Models\RoomType;
 use App\Models\RoomTypeImage;
 use App\Models\Property;
 use App\Models\Amenity;
+use App\Models\Room;
+use App\Models\RoomImage;
 use App\Models\User;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 
 class HostRoomsController extends Controller
 {
@@ -22,13 +25,33 @@ class HostRoomsController extends Controller
     $user     = auth()->user();
     $property = Property::where('host_id', $user->id)->firstOrFail();
 
-    $roomTypes = RoomType::where('property_id', $property->id)
-      ->with(['category', 'images', 'amenities'])
-      ->active()
-      ->get();
+    $rooms = RoomType::where('property_id', $property->id)
+      ->with(['category', 'property'])
+      ->latest()
+      ->paginate(10)
+      ->through(fn($rt) => [
+          'id'            => $rt->id,
+          'name'          => $rt->name,
+          'property_name' => $rt->property->name,
+          'category_name' => $rt->category ? $rt->category->name : 'General',
+          'max_occupancy' => $rt->max_occupancy,
+          'base_price'    => number_format((float)$rt->base_price, 2),
+          'total_units'   => $rt->total_units,
+          'is_active'     => $rt->is_active,
+      ]);
+
+    // KPIs
+    $totalUnits = RoomType::where('property_id', $property->id)->sum('total_units') ?? 0;
+    $activeTypes = RoomType::where('property_id', $property->id)->where('is_active', true)->count();
+    $avgPrice = RoomType::where('property_id', $property->id)->avg('base_price') ?? 0;
 
     return Inertia::render('Host/Habitaciones/All', [
-      'roomTypes' => $roomTypes,
+      'rooms' => $rooms,
+      'kpis' => [
+          'total_rooms'  => (int)$totalUnits,
+          'active_types' => $activeTypes,
+          'avg_price'    => number_format((float)$avgPrice, 2),
+      ]
     ]);
   }
 
@@ -54,7 +77,7 @@ class HostRoomsController extends Controller
     $user     = auth()->user();
     $property = Property::where('host_id', $user->id)->firstOrFail();
 
-    $data = $request->validate([
+    $validated = $request->validate([
       'name'             => 'required|string|max:255',
       'description'      => 'nullable|string',
       'room_category_id' => 'nullable|exists:room_categories,id',
@@ -66,36 +89,109 @@ class HostRoomsController extends Controller
       'total_units'      => 'required|integer|min:1',
       'amenity_ids'      => 'nullable|array',
       'amenity_ids.*'    => 'integer|exists:amenities,id',
-      'images'           => 'nullable|array|max:10',
-      'images.*'         => 'image|mimes:jpg,jpeg,png,webp|max:4096',
+      'room_numbers'     => 'nullable|array',
+      'room_numbers.*'   => 'required|string|max:20',
     ]);
 
-    $data['property_id'] = $property->id;
-    $data['is_active']   = true;
+    // Filter only RoomType fields to avoid mass assignment errors
+    $roomTypeData = collect($validated)->only([
+        'name', 'description', 'room_category_id', 'max_occupancy', 
+        'size_sqm', 'base_price', 'weekend_price', 'bed_type', 'total_units'
+    ])->toArray();
+    
+    $roomTypeData['property_id'] = $property->id;
+    $roomTypeData['is_active']   = true;
 
-    $roomType = RoomType::create($data);
+    $roomType = RoomType::create($roomTypeData);
 
     // Sync amenities
-    $roomType->amenities()->sync($request->amenity_ids ?? []);
+    if (!empty($validated['amenity_ids'])) {
+      $roomType->amenities()->sync($validated['amenity_ids']);
+    }
 
-    // Store images
-    if ($request->hasFile('images')) {
-      foreach ($request->file('images') as $index => $file) {
-        $path = $file->store("room-types/{$roomType->id}", 'public');
-
-        RoomTypeImage::create([
+    // Create individual Room records
+    $roomNumbers = $validated['room_numbers'] ?? [];
+    foreach ($roomNumbers as $number) {
+      if (trim($number) !== '') {
+        Room::create([
           'room_type_id' => $roomType->id,
-          'path'         => $path,
-          'disk'         => 'public',
-          'alt_text'     => $roomType->name,
-          'sort_order'   => $index,
-          'is_cover'     => $index === 0,
+          'room_number'  => trim($number),
+          'status'       => 'available',
         ]);
       }
     }
 
     return redirect()->route('host.rooms.index')
-      ->with('success', 'Tipo de habitación creado correctamente.');
+      ->with('success', 'Tipo de habitación y unidades creadas correctamente.');
+  }
+
+  // ─── Gestión de Unidades Individuales ──────────────────────────────────────
+
+  public function units(RoomType $roomType): Response
+  {
+    $roomType->load(['category', 'property']);
+    $rooms = Room::where('room_type_id', $roomType->id)
+      ->withCount('images')
+      ->orderBy('room_number')
+      ->get();
+
+    return Inertia::render('Host/Habitaciones/Units', [
+      'roomType' => $roomType,
+      'rooms'    => $rooms,
+    ]);
+  }
+
+  public function editUnit(Room $room): Response
+  {
+    $room->load(['roomType.category', 'images']);
+
+    return Inertia::render('Host/Habitaciones/EditUnit', [
+      'room' => $room,
+    ]);
+  }
+
+  public function updateUnit(Request $request, Room $room): RedirectResponse
+  {
+    $validated = $request->validate([
+      'room_number' => 'required|string|max:20',
+      'status'      => 'required|in:available,occupied,maintenance,inactive',
+      'notes'       => 'nullable|string',
+    ]);
+
+    $room->update($validated);
+
+    return back()->with('success', 'Habitación actualizada.');
+  }
+
+  public function uploadImage(Request $request, Room $room): RedirectResponse
+  {
+    $request->validate([
+      'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
+    ]);
+
+    if ($request->hasFile('image')) {
+      $file = $request->file('image');
+      $path = $file->store("rooms/{$room->id}", 'public');
+
+      RoomImage::create([
+        'room_id'    => $room->id,
+        'path'       => $path,
+        'disk'       => 'public',
+        'alt_text'   => "Habitación {$room->room_number}",
+        'sort_order' => $room->images()->count(),
+        'is_cover'   => $room->images()->count() === 0,
+      ]);
+    }
+
+    return back()->with('success', 'Imagen subida.');
+  }
+
+  public function destroyImage(RoomImage $image): RedirectResponse
+  {
+    Storage::disk($image->disk)->delete($image->path);
+    $image->delete();
+
+    return back()->with('success', 'Imagen eliminada.');
   }
 
   // ─── Categorías ───────────────────────────────────────────────────────────

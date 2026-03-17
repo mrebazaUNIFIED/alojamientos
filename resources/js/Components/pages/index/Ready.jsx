@@ -35,15 +35,15 @@ export const Ready = () => {
                     </div>
 
                     <div className="relative z-10 max-w-2xl mx-auto space-y-8">
-                        <h2 className="text-4xl lg:text-6xl font-black text-brand-heading leading-tight">
+                        <h2 className="text-white text-4xl lg:text-6xl font-black text-brand-heading leading-tight">
                             ¿Listo para reservar tu estadía?
                         </h2>
-                        <p className="text-brand-body text-xl font-medium">
+                        <p className="text-brand-surface text-brand-body text-xl font-medium">
                             Más de 15 hoteles a tu servicio para brindarte lo
                             mejor en tu estadía
                         </p>
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                            <button 
+                            <button
                                 onClick={() => document.getElementById('search-section')?.scrollIntoView({ behavior: 'smooth' })}
                                 className="w-full sm:w-auto px-10 py-5 bg-brand-orange text-white rounded-2xl font-black text-lg shadow-xl hover:scale-105 transition-transform"
                             >

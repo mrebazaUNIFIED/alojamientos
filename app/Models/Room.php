@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\RoomImage;
+use App\Models\Reservation;
 
 class Room extends Model
 {
@@ -59,5 +61,10 @@ class Room extends Model
   public function reservations(): HasMany
   {
     return $this->hasMany(Reservation::class);
+  }
+
+  public function images(): HasMany
+  {
+    return $this->hasMany(RoomImage::class)->orderBy('sort_order');
   }
 }

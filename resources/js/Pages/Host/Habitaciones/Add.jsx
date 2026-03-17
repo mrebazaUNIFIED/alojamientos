@@ -15,10 +15,6 @@ export default function AddRooms({
     categories = [],
     amenities = [],
 }) {
-    const fileInputRef = useRef(null);
-    const [imagePreviews, setImagePreviews] = useState([]);
-    const [isDragging, setIsDragging] = useState(false);
-
     const { data, setData, post, processing, errors } = useForm({
         property_id: property?.id || "",
         name: "",
@@ -31,13 +27,27 @@ export default function AddRooms({
         bed_type: "1_queen",
         total_units: 1,
         amenity_ids: [],
-        images: [],
+        room_numbers: [""],
     });
 
-    // Limpiar memoria de previews al desmontar el componente
-    useEffect(() => {
-        return () => imagePreviews.forEach((src) => URL.revokeObjectURL(src));
-    }, [imagePreviews]);
+    // Resize room_numbers when total_units changes
+    const handleTotalUnitsChange = (value) => {
+        const count = Math.max(1, parseInt(value) || 1);
+        setData((prev) => {
+            const current = prev.room_numbers ?? [];
+            const updated =
+                count > current.length
+                    ? [...current, ...Array(count - current.length).fill("")]
+                    : current.slice(0, count);
+            return { ...prev, total_units: count, room_numbers: updated };
+        });
+    };
+
+    const handleRoomNumberChange = (index, value) => {
+        const updated = [...data.room_numbers];
+        updated[index] = value;
+        setData("room_numbers", updated);
+    };
 
     const toggleAmenity = (id) => {
         setData(
@@ -48,47 +58,9 @@ export default function AddRooms({
         );
     };
 
-    const agregarImagenes = (files) => {
-        if (!files.length) return;
-        const nuevosArchivos = Array.from(files).filter((f) =>
-            f.type.startsWith("image/"),
-        );
-
-        setData("images", [...data.images, ...nuevosArchivos]);
-
-        const nuevasPreviews = nuevosArchivos.map((f) =>
-            URL.createObjectURL(f),
-        );
-        setImagePreviews((prev) => [...prev, ...nuevasPreviews]);
-    };
-
-    const handleFiles = (e) => agregarImagenes(e.target.files);
-
-    const handleDrop = (e) => {
-        e.preventDefault();
-        setIsDragging(false);
-        agregarImagenes(e.dataTransfer.files);
-    };
-
-    const removeImage = (index) => {
-        URL.revokeObjectURL(imagePreviews[index]); // Liberar memoria
-        setData(
-            "images",
-            data.images.filter((_, i) => i !== index),
-        );
-        setImagePreviews(imagePreviews.filter((_, i) => i !== index));
-    };
-
     const handleSubmit = (e) => {
         e.preventDefault();
-        // Force FormData for file uploads
-        post(route("host.rooms.store"), {
-            forceFormData: true,
-            onSuccess: () => {
-                // Opcional: limpiar previews tras éxito
-                imagePreviews.forEach((src) => URL.revokeObjectURL(src));
-            },
-        });
+        post(route("host.rooms.store"));
     };
 
     return (
@@ -262,12 +234,10 @@ export default function AddRooms({
                                     </label>
                                     <input
                                         type="number"
+                                        min="1"
                                         value={data.total_units}
                                         onChange={(e) =>
-                                            setData(
-                                                "total_units",
-                                                e.target.value,
-                                            )
+                                            handleTotalUnitsChange(e.target.value)
                                         }
                                         className="w-full rounded-lg border-slate-300 h-12 px-4"
                                     />
@@ -332,72 +302,34 @@ export default function AddRooms({
                                     </div>
                                 )}
 
-                                {/* Fotos */}
+                                {/* Números de habitación */}
                                 <div className="md:col-span-2 flex flex-col gap-3">
                                     <label className="text-slate-700 text-sm font-semibold">
-                                        Fotos (Mínimo 3 recomendado)
-                                    </label>
-                                    <div
-                                        onClick={() =>
-                                            fileInputRef.current?.click()
-                                        }
-                                        onDrop={handleDrop}
-                                        onDragOver={(e) => {
-                                            e.preventDefault();
-                                            setIsDragging(true);
-                                        }}
-                                        onDragLeave={() => setIsDragging(false)}
-                                        className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all ${
-                                            isDragging
-                                                ? "border-blue-500 bg-blue-50"
-                                                : "border-slate-300 bg-slate-50 hover:border-blue-400"
-                                        }`}
-                                    >
-                                        <span className="material-symbols-outlined text-4xl text-slate-400">
-                                            upload_file
+                                        Número de habitaciones
+                                        <span className="ml-2 text-xs font-normal text-slate-400">
+                                            (uno por cada unidad)
                                         </span>
-                                        <p className="text-sm font-semibold">
-                                            Sube las fotos aquí
-                                        </p>
-                                        {errors.images && (
-                                            <p className="text-red-500 text-xs">
-                                                {errors.images}
-                                            </p>
-                                        )}
+                                    </label>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                                        {data.room_numbers.map((num, idx) => (
+                                            <div key={idx} className="flex flex-col gap-1">
+                                                <label className="text-xs text-slate-500">
+                                                    Hab. {idx + 1}
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={num}
+                                                    onChange={(e) =>
+                                                        handleRoomNumberChange(idx, e.target.value)
+                                                    }
+                                                    placeholder={`Ej: 10${idx + 1}`}
+                                                    className="w-full rounded-lg border-slate-300 h-10 px-3 text-sm"
+                                                />
+                                            </div>
+                                        ))}
                                     </div>
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        multiple
-                                        accept="image/*"
-                                        className="hidden"
-                                        onChange={handleFiles}
-                                    />
-
-                                    {imagePreviews.length > 0 && (
-                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
-                                            {imagePreviews.map((src, i) => (
-                                                <div
-                                                    key={i}
-                                                    className="aspect-video bg-cover bg-center rounded-lg relative group border border-slate-200 shadow-sm"
-                                                    style={{
-                                                        backgroundImage: `url(${src})`,
-                                                    }}
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            removeImage(i)
-                                                        }
-                                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                    >
-                                                        <span className="material-symbols-outlined text-xs">
-                                                            close
-                                                        </span>
-                                                    </button>
-                                                </div>
-                                            ))}
-                                        </div>
+                                    {errors.room_numbers && (
+                                        <p className="text-red-500 text-xs">{errors.room_numbers}</p>
                                     )}
                                 </div>
                             </div>

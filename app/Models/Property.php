@@ -28,8 +28,6 @@ class Property extends Model
     'phone',
     'email',
     'website',
-    'check_in_from',
-    'check_out_until',
     'cancellation_policy',
     'min_stay_nights',
     'status',

@@ -46,7 +46,7 @@ export const Testimonios = () => {
                             </div>
                         </div>
                     </div>
-                    <div className="p-8 bg-brand-secondary text-brand-body rounded-3xl shadow-xl shadow-brand-secondary/20 lg:translate-y-12">
+                    <div className="p-8 bg-brand-secondary text-white rounded-3xl shadow-xl shadow-brand-secondary/20 lg:translate-y-12">
                         <div className="flex gap-1 text-brand-body mb-6">
                             {[...Array(5)].map((_, i) => (
                                 <span
@@ -57,12 +57,12 @@ export const Testimonios = () => {
                                 </span>
                             ))}
                         </div>
-                        <p className="text-lg font-medium mb-8 text-brand-body">
+                        <p className="text-lg font-medium mb-8 ">
                             "Todo fue perfecto. Desde el recojo en el aeropuerto hasta
                             la clase privada de ceviche. Realmente saben cómo
                             tratar a sus huéspedes como VIPs."
                         </p>
-                        <div className="flex items-center gap-4 text-brand-body">
+                        <div className="flex items-center gap-4 text-brand-surface">
                             <div className="w-12 h-12 rounded-full overflow-hidden bg-white/20">
                                 <img
                                     className="w-full h-full object-cover"

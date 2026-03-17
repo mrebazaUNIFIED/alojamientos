@@ -169,7 +169,7 @@ export const Nav = () => {
                                     className="w-full"
                                     onClick={toggleMobileMenu}
                                 >
-                                    <ListItemButton className="rounded-lg bg-brand-secondary hover:bg-orange-600 transition-colors w-full">
+                                    <ListItemButton className=" bg-transparent rounded-lg  hover:bg-orange-600 transition-colors w-full">
                                         <ListItemText
                                             primary="Inicia sesión"
                                             sx={{

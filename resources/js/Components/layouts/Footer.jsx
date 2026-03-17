@@ -16,7 +16,7 @@ export const Footer = () => {
             <div className="max-w-7xl mx-auto px-4 py-12">
                 {/* Brand - Centrado */}
                 <div className="text-center space-y-4 mb-8">
-                    <h3 className="text-2xl font-bold text-brand-gold">
+                    <h3 className="text-3xl font-bold text-brand-orange  ">
                         Kova-Go
                     </h3>
                     <p className="text-brand-softWhite/80 text-sm leading-relaxed max-w-2xl mx-auto">
