@@ -6,44 +6,40 @@ export const Preguntas = () => {
 
     const faqs = [
         {
-            question: "¿Cómo puedo encontrar hoteles económicos en Kova-Go?",
-            answer: "En nuestra plataforma, puedes encontrar hoteles económicos fácilmente: ingresa la fecha y hora de tu reserva, filtra por precio, tipo de habitación o valoraciones de otros huéspedes, compara las opciones y selecciona la que mejor se ajuste a tu presupuesto. Reserva directamente desde nuestra plataforma para asegurar tu privacidad y comodidad.",
+            question: "🕒 1. ¿Cómo hago una reserva en Kova-Go?",
+            answer: "Busca hostales cerca de ti, selecciona la habitación que prefieras y reserva en segundos. No necesitas pagar online; el pago se realiza directamente en el hostal al llegar.",
         },
         {
-            question: "¿Dónde puedo encontrar ofertas de hoteles en Kova-Go?",
-            answer: "Usa nuestro buscador y selecciona la fecha y hora de tu reserva. Activa el filtro 'Ofertas' o 'Promociones especiales', compara las opciones y elige la que se ajuste a tu presupuesto. Reserva desde la plataforma para asegurar tu habitación de forma rápida y segura.",
+            question: "🛏️ 2. ¿Puedo reservar una habitación por horas?",
+            answer: "Sí. Kova-Go está diseñado para reservar habitaciones por horas, para que disfrutes privacidad y comodidad sin necesidad de largas estancias.",
         },
         {
-            question: "¿Cuántos hoteles hay en Kova-Go?",
-            answer: "Actualmente no existe un registro oficial del número exacto de hoteles en Kova-Go. En nuestra plataforma puedes ver todos los hostales y habitaciones disponibles y reservar por hora o por día según tus preferencias. Solo usa el buscador, ingresa la fecha y hora deseada y te mostraremos todas las opciones disponibles.",
+            question: "💳 3. ¿Debo pagar al momento de reservar?",
+            answer: "No. Tu reserva asegura que la habitación esté disponible, pero el pago se realiza en el hostal al momento de llegar.",
         },
         {
-            question: "¿Cómo puedo buscar un hotel en Kova-Go?",
-            answer: "Ingresa la fecha y hora de tu reserva y escribe 'Kova-Go' en el buscador o selecciona la ubicación en el mapa. Filtra por precio, servicios o tipo de habitación, compara las opciones y elige la que más te guste. Reserva directamente desde nuestra web para asegurar tu privacidad y comodidad.",
+            question: "🔄 4. ¿Puedo cancelar mi reserva?",
+            answer: "Sí. La mayoría de las reservas permiten cancelación gratuita. Verifica los detalles de cada hostal al momento de reservar.",
         },
         {
-            question: "¿Cómo puedo encontrar ofertas de última hora de hoteles económicos en Kova-Go?",
-            answer: "Ingresa la fecha y hora de tu reserva y activa el filtro 'Ofertas de última hora'. Compara las opciones según precio, servicios y tipo de habitación. Reserva de inmediato para aprovechar la promoción y garantizar tu privacidad.",
+            question: "🔒 5. ¿Cómo sé que la habitación es real y segura?",
+            answer: "Todas las habitaciones en Kova-Go tienen fotos reales y están verificadas para garantizar comodidad, limpieza y privacidad.",
         },
         {
-            question: "¿Por qué son de fiar los comentarios sobre hoteles que hay en Kova-Go?",
-            answer: "Los comentarios son fiables porque provienen de personas reales que han reservado y pasado tiempo en los hoteles. Solo se pueden dejar comentarios después de hacer una reserva confirmada, y todos pasan por un sistema de revisión que asegura que sean auténticos y útiles. De esta manera, puedes confiar en las opiniones para elegir el hotel adecuado para ti.",
+            question: "⏰ 6. ¿Qué pasa si llego tarde a mi reserva?",
+            answer: "Te recomendamos contactar al hostal para informar cualquier retraso y evitar que tu reserva sea cancelada.",
         },
         {
-            question: "¿Qué métodos de pago puedo usar en la plataforma?",
-            answer: "Nuestra plataforma acepta diversos métodos de pago seguros, incluyendo tarjetas de crédito y débito (Visa, Mastercard), transferencias bancarias y pagos digitales compatibles con la plataforma (ej. PayPal o pagos locales). Todos los pagos se procesan de forma segura y encriptada para proteger tu información.",
+            question: "🎁 7. ¿Puedo reservar para sorprender a mi pareja sin que se entere?",
+            answer: "¡Claro! Kova-Go es ideal para sorprender a tu pareja con una reserva rápida, privada y sin complicaciones.",
         },
         {
-            question: "¿Puedo cancelar o modificar una reserva?",
-            answer: "Sí, dependiendo de las políticas del hotel. Revisa las condiciones de cancelación antes de reservar. Puedes cancelar o modificar tu reserva directamente desde tu cuenta en la plataforma. Algunas reservas de última hora pueden tener restricciones, por lo que es importante revisar los detalles antes de confirmar.",
+            question: "📍 8. ¿En qué zonas de Lima está disponible Kova-Go?",
+            answer: "Actualmente operamos principalmente en los distritos de lima sur principalmente en Villa El Salvador y zonas cercanas, con planes de expandirnos a otras áreas de Lima pronto.",
         },
         {
-            question: "¿Qué servicios suelen incluir los hoteles en Kova-Go?",
-            answer: "Los servicios pueden variar según el hotel, pero generalmente incluyen habitación limpia y privada por horas, Wi-Fi gratuito, baño privado y opciones de pago seguro con check-in rápido. Algunos hoteles pueden ofrecer extras como estacionamiento, TV o minibar; revisa la descripción de cada hotel en nuestra plataforma.",
-        },
-        {
-            question: "¿Mi información y privacidad están seguras en la plataforma?",
-            answer: "Sí. Nos aseguramos de que todos los datos de usuario y reservas estén protegidos con encriptación segura, las transacciones sean confidenciales y seguras, y la información personal nunca se comparta con terceros sin tu consentimiento. De esta manera, puedes usar la plataforma con confianza y tranquilidad.",
+            question: "📞 9. ¿Qué hago si tengo problemas con mi reserva?",
+            answer: "Nuestro equipo de atención al cliente está disponible 24/7 para ayudarte con cualquier inconveniente o duda.",
         },
     ];
 
@@ -60,8 +56,7 @@ export const Preguntas = () => {
                         <div className="bg-gradient-to-br from-brand-primary to-brand-border rounded-2xl lg:rounded-r-none shadow-xl p-8 border-4 border-brand-gold h-full flex flex-col justify-center">
                             <div className="flex-1 flex flex-col items-center justify-center">
                                 <h2 className="text-2xl md:text-3xl font-bold text-brand-heading text-center leading-tight mb-4">
-                                    Preguntas frecuentes sobre hoteles en
-                                    Kova-Go
+                                    Preguntas frecuentes sobre reservas en Kova-Go
                                 </h2>
                                 <div className="w-16 h-1 bg-brand-gold rounded-full"></div>
                             </div>

@@ -19,6 +19,7 @@ export default function ReservationDetail({ reservation }) {
 
                 <div className="bg-white rounded-[40px] shadow-2xl shadow-brand-navy/5 border border-brand-border overflow-hidden">
                     {/* Header con Estado */}
+                    {/* Header con Estado (TICKET STYLE) */}
                     <div className="bg-brand-navy p-8 sm:p-12 text-white relative overflow-hidden">
                         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                             <div>
@@ -27,7 +28,7 @@ export default function ReservationDetail({ reservation }) {
                                         <FiCheckCircle className="text-brand-cyan w-6 h-6" />
                                     </div>
                                     <span className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-cyan/80">
-                                        Información de Reserva
+                                        Comprobante de Reserva
                                     </span>
                                 </div>
                                 <h1 className="text-4xl font-black mb-2">{reservation.property.name}</h1>
@@ -35,10 +36,34 @@ export default function ReservationDetail({ reservation }) {
                                     <FiMapPin className="text-brand-cyan" />
                                     {reservation.property.address}, {reservation.property.district}
                                 </p>
+                                
+                                <div className="mt-8 bg-brand-cyan text-brand-navy px-4 py-2 rounded-lg inline-block font-black text-xs uppercase tracking-widest animate-pulse">
+                                    Muestra este código al llegar
+                                </div>
                             </div>
-                            <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-3xl text-center min-w-[180px]">
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">Código Único</p>
-                                <p className="text-2xl font-black text-brand-cyan tracking-wider">{reservation.code}</p>
+                            
+                            <div className="flex flex-col gap-4 items-center">
+                                <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-3xl text-center min-w-[200px] relative">
+                                    {/* SVG Decorativo tipo Ticket */}
+                                    <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 bg-brand-navy rounded-full" />
+                                    <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 bg-brand-navy rounded-full" />
+                                    
+                                    <p className="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">Carga al llegar</p>
+                                    <p className="text-3xl font-black text-brand-cyan tracking-wider font-mono">{reservation.code}</p>
+                                </div>
+
+                                {reservation.status === 'confirmed' && (
+                                    <button
+                                        onClick={() => {
+                                            if(confirm("¿Ya estás en el alojamiento? Esto confirmará tu llegada.")) {
+                                                router.post(route('guest.reservations.arrived', reservation.id));
+                                            }
+                                        }}
+                                        className="w-full py-4 bg-brand-orange text-white font-black text-sm uppercase tracking-widest rounded-2xl shadow-xl shadow-brand-orange/20 hover:scale-105 transition-transform"
+                                    >
+                                        ¡YA LLEGUÉ!
+                                    </button>
+                                )}
                             </div>
                         </div>
 

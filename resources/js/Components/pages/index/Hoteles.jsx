@@ -19,7 +19,7 @@ const StarRating = ({ count }) => (
 );
 
 const HotelCard = ({ hotel }) => (
-    <div 
+    <div
         onClick={() => window.location.href = `/hotel/${hotel.slug}`}
         className="relative rounded-3xl overflow-hidden cursor-pointer group flex-shrink-0 w-[320px] md:w-[380px] aspect-[4/5] snap-start"
     >
@@ -97,7 +97,7 @@ const HotelCard = ({ hotel }) => (
                         S/ {hotel.min_price ? Number(hotel.min_price).toFixed(0) : "---"}
                     </span>
                 </div>
-                <button 
+                <button
                     onClick={(e) => {
                         e.stopPropagation();
                         window.location.href = `/hotel/${hotel.slug}`;
@@ -167,14 +167,13 @@ export const Hoteles = ({ properties = [] }) => {
                                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                                 <polyline points="9 22 9 12 15 12 15 22" />
                             </svg>
-                            Hoteles destacados
+                            Hostales destacados cerca de ti
                         </span>
                         <h2 className="text-4xl md:text-5xl font-black text-brand-heading leading-tight">
                             Busca tu hotel ideal
                         </h2>
                         <p className="text-slate-500 text-lg max-w-xl">
-                            Encuentra un hotel a buen precio para esta noche o para tu próximo viaje
-                        </p>
+                            Reserva habitaciones por horas con precios claros y total privacidad.                        </p>
                     </div>
 
                     <div className="flex items-center gap-3">

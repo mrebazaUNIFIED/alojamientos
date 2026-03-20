@@ -11,11 +11,11 @@ import {
 } from "lucide-react";
 
 const STATUS_COLORS = {
-    confirmed:   { bg: "#eff6ff", color: "#1d4ed8" },
-    checked_in:  { bg: "#f0fdf4", color: "#15803d" },
+    confirmed: { bg: "#eff6ff", color: "#1d4ed8" },
+    checked_in: { bg: "#f0fdf4", color: "#15803d" },
     checked_out: { bg: "#f0fdf4", color: "#15803d" },
-    cancelled:   { bg: "#fef2f2", color: "#b91c1c" },
-    pending:     { bg: "#fffbeb", color: "#b45309" },
+    cancelled: { bg: "#fef2f2", color: "#b91c1c" },
+    pending: { bg: "#fffbeb", color: "#b45309" },
 };
 
 const SummaryCard = ({ label, value, Icon }) => (
@@ -53,7 +53,7 @@ export default function Comisiones({ commissions, filters, summary }) {
             {/* Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
                 <SummaryCard label="Total Comisionado" value={summary.totalCommissions} Icon={DollarSign} />
-                <SummaryCard label="Revenue Total" value={summary.totalRevenue} Icon={TrendingUp} />
+                <SummaryCard label="Ingresos  Total" value={summary.totalRevenue} Icon={TrendingUp} />
                 <SummaryCard label="Tasa Promedio" value={summary.commissionRate} Icon={Percent} />
             </div>
 

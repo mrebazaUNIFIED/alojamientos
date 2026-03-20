@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Link, usePage } from "@inertiajs/react";
 import Breadcrumb from "@/Components/ui/Breadcrumb";
 import Layout from "./Layout";
 import useCheckoutStore from "@/stores/useCheckoutStore";
+import useToastStore from "@/stores/useToastStore";
 import axios from "axios";
-
 /* ─────────────────────────────────────────
    Animated SVG checkmark
 ───────────────────────────────────────── */
@@ -158,25 +159,27 @@ function MapModal({ onClose }) {
                             />
                         </div>
                     )}
-                    <iframe
-                        src={`https://www.google.com/maps/embed/v1/place?key=REPLACE_WITH_YOUR_KEY&q=${encodeURIComponent(address)}`}
-                        style={{
-                            width: "100%",
-                            height: "100%",
-                            border: "none",
-                            opacity: loaded ? 1 : 0,
-                            transition: "opacity 0.4s",
-                        }}
-                        onLoad={() => setLoaded(true)}
-                    />
-                    {/* Fallback description if key is missing or simple OSM embed */}
-                    {!loaded && (
-                         <iframe
-                            src={`https://www.openstreetmap.org/export/embed.html?bbox=-77.04,-12.13,-77.02,-12.11&layer=mapnik&marker=${encodeURIComponent(address)}`}
+                    {checkoutData?.property?.latitude && checkoutData?.property?.longitude ? (
+                        <iframe
+                            src={`https://www.openstreetmap.org/export/embed.html?bbox=${checkoutData.property.longitude - 0.005},${checkoutData.property.latitude - 0.005},${checkoutData.property.longitude + 0.005},${checkoutData.property.latitude + 0.005}&layer=mapnik&marker=${checkoutData.property.latitude},${checkoutData.property.longitude}`}
                             style={{
                                 width: "100%",
                                 height: "100%",
-                                border: "none"
+                                border: "none",
+                                opacity: loaded ? 1 : 0,
+                                transition: "opacity 0.4s",
+                            }}
+                            onLoad={() => setLoaded(true)}
+                        />
+                    ) : (
+                        <iframe
+                            src={`https://www.openstreetmap.org/export/embed.html?bbox=-77.04,-12.13,-77.02,-12.11&layer=mapnik&marker=-12.12,-77.03`}
+                            style={{
+                                width: "100%",
+                                height: "100%",
+                                border: "none",
+                                opacity: loaded ? 1 : 0,
+                                transition: "opacity 0.4s",
                             }}
                             onLoad={() => setLoaded(true)}
                         />
@@ -226,489 +229,117 @@ function MapModal({ onClose }) {
 /* ─────────────────────────────────────────
    Payment Modal
 ───────────────────────────────────────── */
-function PaymentModal({ onClose, onSuccess }) {
+/* ─────────────────────────────────────────
+   Confirm Modal
+───────────────────────────────────────── */
+function ConfirmModal({ onClose, onSuccess }) {
     const { checkoutData } = useCheckoutStore();
-    const [step, setStep] = useState("form");
-    const [card, setCard] = useState({
-        email: "",
-        number: "",
-        name: "",
-        expiry: "",
-        cvv: "",
-    });
-    const [errors, setErrors] = useState({});
-    const [focused, setFocused] = useState(null);
-
-    const formatCard = (v) =>
-        v
-            .replace(/\D/g, "")
-            .slice(0, 16)
-            .replace(/(.{4})/g, "$1 ")
-            .trim();
-    const formatExpiry = (v) => {
-        const d = v.replace(/\D/g, "").slice(0, 4);
-        return d.length >= 3 ? d.slice(0, 2) + "/" + d.slice(2) : d;
-    };
-
-    const validate = () => {
-        const e = {};
-        if (!card.email.trim() || !/^\S+@\S+\.\S+$/.test(card.email))
-            e.email = "Correo electrónico requerido e válido";
-        if (card.number.replace(/\s/g, "").length < 16)
-            e.number = "Número inválido";
-        if (!card.name.trim()) e.name = "Nombre requerido";
-        if (card.expiry.length < 5) e.expiry = "Fecha inválida";
-        if (card.cvv.length < 3) e.cvv = "CVV inválido";
-        setErrors(e);
-        return Object.keys(e).length === 0;
-    };
+    const [guestName, setGuestName] = useState(auth.user?.name || "");
+    const [phone, setPhone] = useState(auth.user?.phone || "");
+    const [arrivalTime, setArrivalTime] = useState("");
 
     const handleSubmit = async () => {
-        if (!validate()) return;
         setStep("processing");
-
         try {
-            await axios.post('/checkout', {
+            const response = await axios.post('/checkout', {
                 property_id: checkoutData.property.id,
                 room_type_id: checkoutData.room.id,
-                check_in: checkoutData.dates.checkIn.toISOString().split("T")[0],
-                check_out: checkoutData.dates.checkOut.toISOString().split("T")[0],
+                check_in: checkoutData.dates.checkIn,
+                check_out: checkoutData.dates.checkOut,
                 guests: checkoutData.guests,
-                contact_email: card.email,
-                contact_name: card.name,
                 subtotal: checkoutData.pricing.subtotal,
-                guest_fee: checkoutData.pricing.guestFee,
-                taxes: checkoutData.pricing.taxes,
-                total_price: checkoutData.pricing.total,
+                platform_fee: checkoutData.pricing.guestFee,
+                total: checkoutData.pricing.total,
+                guest_name: guestName,
+                phone: phone,
+                arrival_time: arrivalTime,
             });
 
-            setStep("success");
-            setTimeout(() => {
-                onSuccess();
-                onClose();
-            }, 2000);
+            onSuccess(response.data.reservation);
         } catch (error) {
             console.error("Error al confirmar la reserva", error);
-            alert("Hubo un error al procesar el pago. Por favor intente nuevamente.");
-            setStep("form");
+            alert("Hubo un error al procesar su reserva. Por favor intente nuevamente.");
+            setStep("confirm");
         }
     };
 
-    const inp = (field) => ({
-        width: "100%",
-        padding: "10px 14px",
-        borderRadius: 10,
-        fontSize: 14,
-        outline: "none",
-        boxSizing: "border-box",
-        fontFamily: "inherit",
-        border: `2px solid ${errors[field] ? "#ef4444" : focused === field ? "#1a56db" : "#e2e8f0"}`,
-        transition: "border-color 0.2s",
-    });
-
     return (
-        <div
-            className="modal-overlay"
-            onClick={step === "form" ? onClose : undefined}
-            style={{
-                position: "fixed",
-                inset: 0,
-                zIndex: 50,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "rgba(0,0,0,0.55)",
-                backdropFilter: "blur(4px)",
-            }}
-        >
-            <div
-                className="modal-box"
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                    background: "white",
-                    borderRadius: 20,
-                    overflow: "hidden",
-                    width: "92%",
-                    maxWidth: 430,
-                    boxShadow: "0 32px 80px rgba(0,0,0,0.25)",
-                }}
-            >
-                {step === "form" && (
-                    <>
-                        <div
-                            style={{
-                                padding: "18px 22px",
-                                borderBottom: "1px solid #f1f5f9",
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                            }}
-                        >
-                            <div>
-                                <p
-                                    style={{
-                                        fontWeight: 800,
-                                        fontSize: 17,
-                                        color: "#0f172a",
-                                        margin: 0,
-                                    }}
-                                >
-                                    Pago Seguro 🔒
-                                </p>
-                                <p
-                                    style={{
-                                        fontSize: 13,
-                                        color: "#64748b",
-                                        margin: 0,
-                                    }}
-                                >
-                                    Total:{" "}
-                                    <strong style={{ color: "#0f172a" }}>
-                                        US${checkoutData.pricing.total.toFixed(2)}
-                                    </strong>
-                                </p>
+        <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="modal-box bg-white rounded-[2rem] overflow-hidden w-full max-w-md shadow-2xl">
+                {step === "confirm" && (
+                    <div className="p-8 text-center">
+                        <div className="w-20 h-20 bg-brand-primary/10 text-brand-primary rounded-full flex items-center justify-center mx-auto mb-6">
+                            <span className="material-symbols-outlined text-4xl">verified_user</span>
+                        </div>
+                        <h3 className="text-2xl font-black text-slate-900 mb-2">Confirmar Reserva</h3>
+                        <p className="text-slate-500 mb-8 leading-relaxed">
+                            Al confirmar, tu habitación quedará asegurada. <br />
+                            <strong>Recuerda que el pago se realiza directamente en el alojamiento.</strong>
+                        </p>
+                        
+                        <div className="space-y-4 mb-8 text-left">
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Nombre o Alias (Opcional)</label>
+                                <input 
+                                    type="text" 
+                                    value={guestName}
+                                    onChange={(e) => setGuestName(e.target.value)}
+                                    placeholder="Cómo quieres que te llamen"
+                                    className="w-full px-4 py-3 rounded-xl bg-slate-50 border-none focus:ring-2 focus:ring-brand-primary/20 text-sm font-bold"
+                                />
                             </div>
-                            <button
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Celular</label>
+                                    <input 
+                                        type="tel" 
+                                        value={phone}
+                                        onChange={(e) => setPhone(e.target.value)}
+                                        placeholder="Ej: 999 000 000"
+                                        className="w-full px-4 py-3 rounded-xl bg-slate-50 border-none focus:ring-2 focus:ring-brand-primary/20 text-sm font-bold"
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Hora de Llegada</label>
+                                    <input 
+                                        type="time" 
+                                        value={arrivalTime}
+                                        onChange={(e) => setArrivalTime(e.target.value)}
+                                        className="w-full px-4 py-3 rounded-xl bg-slate-50 border-none focus:ring-2 focus:ring-brand-primary/20 text-sm font-bold"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-slate-50 rounded-2xl p-4 mb-8 text-left space-y-2">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-slate-500">Total a pagar:</span>
+                                <span className="font-bold text-slate-900">S/{checkoutData.pricing.total.toFixed(2)}</span>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3">
+                            <button 
                                 onClick={onClose}
-                                style={{
-                                    background: "#f1f5f9",
-                                    border: "none",
-                                    borderRadius: "50%",
-                                    width: 30,
-                                    height: 30,
-                                    cursor: "pointer",
-                                    fontSize: 17,
-                                    color: "#64748b",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                }}
+                                className="flex-1 px-6 py-4 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
                             >
-                                ×
+                                Cancelar
                             </button>
-                        </div>
-
-                        <div
-                            style={{
-                                padding: "20px 22px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: 14,
-                            }}
-                        >
-                            <div>
-                                <label
-                                    style={{
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        color: "#475569",
-                                        display: "block",
-                                        marginBottom: 5,
-                                        letterSpacing: "0.06em",
-                                    }}
-                                >
-                                    CORREO ELECTRÓNICO DE CONTACTO
-                                </label>
-                                <input
-                                    type="email"
-                                    placeholder="juan@ejemplo.com"
-                                    value={card.email}
-                                    onChange={(e) =>
-                                        setCard((c) => ({
-                                            ...c,
-                                            email: e.target.value,
-                                        }))
-                                    }
-                                    onFocus={() => setFocused("email")}
-                                    onBlur={() => setFocused(null)}
-                                    style={inp("email")}
-                                />
-                                {errors.email && (
-                                    <p
-                                        style={{
-                                            fontSize: 11,
-                                            color: "#ef4444",
-                                            margin: "4px 0 0",
-                                        }}
-                                    >
-                                        {errors.email}
-                                    </p>
-                                )}
-                            </div>
-                            <div>
-                                <label
-                                    style={{
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        color: "#475569",
-                                        display: "block",
-                                        marginBottom: 5,
-                                        letterSpacing: "0.06em",
-                                    }}
-                                >
-                                    NÚMERO DE TARJETA
-                                </label>
-                                <input
-                                    placeholder="1234 5678 9012 3456"
-                                    value={card.number}
-                                    onChange={(e) =>
-                                        setCard((c) => ({
-                                            ...c,
-                                            number: formatCard(e.target.value),
-                                        }))
-                                    }
-                                    onFocus={() => setFocused("number")}
-                                    onBlur={() => setFocused(null)}
-                                    style={inp("number")}
-                                />
-                                {errors.number && (
-                                    <p
-                                        style={{
-                                            fontSize: 11,
-                                            color: "#ef4444",
-                                            margin: "4px 0 0",
-                                        }}
-                                    >
-                                        {errors.number}
-                                    </p>
-                                )}
-                            </div>
-                            <div>
-                                <label
-                                    style={{
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        color: "#475569",
-                                        display: "block",
-                                        marginBottom: 5,
-                                        letterSpacing: "0.06em",
-                                    }}
-                                >
-                                    NOMBRE EN LA TARJETA
-                                </label>
-                                <input
-                                    placeholder="Juan García"
-                                    value={card.name}
-                                    onChange={(e) =>
-                                        setCard((c) => ({
-                                            ...c,
-                                            name: e.target.value,
-                                        }))
-                                    }
-                                    onFocus={() => setFocused("name")}
-                                    onBlur={() => setFocused(null)}
-                                    style={inp("name")}
-                                />
-                                {errors.name && (
-                                    <p
-                                        style={{
-                                            fontSize: 11,
-                                            color: "#ef4444",
-                                            margin: "4px 0 0",
-                                        }}
-                                    >
-                                        {errors.name}
-                                    </p>
-                                )}
-                            </div>
-                            <div
-                                style={{
-                                    display: "grid",
-                                    gridTemplateColumns: "1fr 1fr",
-                                    gap: 12,
-                                }}
-                            >
-                                <div>
-                                    <label
-                                        style={{
-                                            fontSize: 11,
-                                            fontWeight: 700,
-                                            color: "#475569",
-                                            display: "block",
-                                            marginBottom: 5,
-                                            letterSpacing: "0.06em",
-                                        }}
-                                    >
-                                        VENCIMIENTO
-                                    </label>
-                                    <input
-                                        placeholder="MM/AA"
-                                        value={card.expiry}
-                                        onChange={(e) =>
-                                            setCard((c) => ({
-                                                ...c,
-                                                expiry: formatExpiry(
-                                                    e.target.value,
-                                                ),
-                                            }))
-                                        }
-                                        onFocus={() => setFocused("expiry")}
-                                        onBlur={() => setFocused(null)}
-                                        style={inp("expiry")}
-                                    />
-                                    {errors.expiry && (
-                                        <p
-                                            style={{
-                                                fontSize: 11,
-                                                color: "#ef4444",
-                                                margin: "4px 0 0",
-                                            }}
-                                        >
-                                            {errors.expiry}
-                                        </p>
-                                    )}
-                                </div>
-                                <div>
-                                    <label
-                                        style={{
-                                            fontSize: 11,
-                                            fontWeight: 700,
-                                            color: "#475569",
-                                            display: "block",
-                                            marginBottom: 5,
-                                            letterSpacing: "0.06em",
-                                        }}
-                                    >
-                                        CVV
-                                    </label>
-                                    <input
-                                        placeholder="123"
-                                        value={card.cvv}
-                                        onChange={(e) =>
-                                            setCard((c) => ({
-                                                ...c,
-                                                cvv: e.target.value
-                                                    .replace(/\D/g, "")
-                                                    .slice(0, 4),
-                                            }))
-                                        }
-                                        onFocus={() => setFocused("cvv")}
-                                        onBlur={() => setFocused(null)}
-                                        style={inp("cvv")}
-                                    />
-                                    {errors.cvv && (
-                                        <p
-                                            style={{
-                                                fontSize: 11,
-                                                color: "#ef4444",
-                                                margin: "4px 0 0",
-                                            }}
-                                        >
-                                            {errors.cvv}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                            <button
+                            <button 
                                 onClick={handleSubmit}
-                                className="confirm-btn"
-                                style={{
-                                    background:
-                                        "linear-gradient(135deg,#1a56db,#1e40af)",
-                                    color: "white",
-                                    border: "none",
-                                    borderRadius: 12,
-                                    padding: "14px",
-                                    fontWeight: 800,
-                                    fontSize: 15,
-                                    cursor: "pointer",
-                                    fontFamily: "inherit",
-                                    boxShadow:
-                                        "0 4px 20px rgba(26,86,219,0.35)",
-                                }}
+                                className="flex-[2] px-6 py-4 rounded-xl font-bold text-white bg-brand-primary shadow-lg shadow-brand-primary/30 hover:brightness-110 active:scale-95 transition-all"
                             >
-                                Confirmar Pago — US${checkoutData.pricing.total.toFixed(2)}
+                                Confirmar ahora
                             </button>
-                            <p
-                                style={{
-                                    textAlign: "center",
-                                    fontSize: 11,
-                                    color: "#94a3b8",
-                                    margin: 0,
-                                }}
-                            >
-                                SSL 256-bit · Pago 100% seguro
-                            </p>
                         </div>
-                    </>
-                )}
-
-                {step === "processing" && (
-                    <div style={{ padding: 52, textAlign: "center" }}>
-                        <div
-                            className="spin-anim"
-                            style={{
-                                width: 56,
-                                height: 56,
-                                border: "4px solid #e2e8f0",
-                                borderTopColor: "#1a56db",
-                                borderRadius: "50%",
-                                margin: "0 auto 20px",
-                            }}
-                        />
-                        <p
-                            style={{
-                                fontWeight: 800,
-                                fontSize: 18,
-                                color: "#0f172a",
-                                margin: "0 0 6px",
-                            }}
-                        >
-                            Procesando Pago...
-                        </p>
-                        <p
-                            style={{
-                                color: "#64748b",
-                                margin: 0,
-                                fontSize: 14,
-                            }}
-                        >
-                            Por favor no cierres esta ventana
-                        </p>
                     </div>
                 )}
 
-                {step === "success" && (
-                    <div style={{ padding: 52, textAlign: "center" }}>
-                        <div
-                            style={{
-                                color: "#22c55e",
-                                margin: "0 auto 18px",
-                                width: 60,
-                                height: 60,
-                            }}
-                        >
-                            <CheckCircle size={60} />
-                        </div>
-                        <p
-                            style={{
-                                fontWeight: 800,
-                                fontSize: 20,
-                                color: "#0f172a",
-                                margin: "0 0 6px",
-                            }}
-                        >
-                            ¡Reserva Confirmada!
-                        </p>
-                        <p
-                            style={{
-                                color: "#64748b",
-                                margin: "0 0 4px",
-                                fontSize: 14,
-                            }}
-                        >
-                            Tu pago fue procesado exitosamente
-                        </p>
-                        <p
-                            style={{
-                                color: "#22c55e",
-                                fontWeight: 700,
-                                margin: 0,
-                                fontSize: 13,
-                            }}
-                        >
-                            Redirigiendo...
-                        </p>
+                {step === "processing" && (
+                    <div className="p-12 text-center">
+                        <div className="spin-anim w-16 h-16 border-4 border-slate-100 border-t-brand-primary rounded-full mx-auto mb-6"></div>
+                        <p className="font-black text-xl text-slate-900">Procesando reserva...</p>
+                        <p className="text-slate-500 mt-2">Estamos asegurando tu espacio.</p>
                     </div>
                 )}
             </div>
@@ -717,56 +348,113 @@ function PaymentModal({ onClose, onSuccess }) {
 }
 
 /* ─────────────────────────────────────────
-   Success Toast
+   Digital Ticket (SVG Based)
 ───────────────────────────────────────── */
-function SuccessToast({ onDismiss }) {
+function DigitalTicket({ reservation, onClose }) {
+    if (!reservation) return null;
+
     return (
-        <div
-            className="toast-slide"
-            style={{
-                position: "fixed",
-                top: 20,
-                left: "50%",
-                transform: "translateX(-50%)",
-                zIndex: 60,
-                background: "linear-gradient(135deg,#22c55e,#16a34a)",
-                color: "white",
-                borderRadius: 14,
-                padding: "14px 20px",
-                boxShadow: "0 8px 30px rgba(34,197,94,0.4)",
-                display: "flex",
-                alignItems: "center",
-                gap: 14,
-                minWidth: 300,
-            }}
-        >
-            <div style={{ color: "white", flexShrink: 0 }}>
-                <CheckCircle size={32} />
+        <div className="modal-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in">
+            <div className="modal-box w-full max-w-lg bg-transparent relative overflow-visible">
+                {/* SVG Ticket */}
+                <svg viewBox="0 0 500 750" className="w-full h-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+                    <defs>
+                        <clipPath id="ticketClip">
+                            <path d="M0 20C0 9 9 0 20 0H480C491 0 500 9 500 20V520C500 531 491 540 480 540C469 540 460 549 460 560C460 571 469 580 480 580C491 580 500 589 500 600V730C500 741 491 750 480 750H20C9 750 0 741 0 730V600C0 589 9 580 20 580C31 580 40 571 40 560C40 549 31 540 20 540C9 540 0 531 0 520V20Z" />
+                        </clipPath>
+                        <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style={{ stopColor: '#ffffff', stopOpacity: 1 }} />
+                            <stop offset="100%" style={{ stopColor: '#f8fafc', stopOpacity: 1 }} />
+                        </linearGradient>
+                    </defs>
+                    
+                    <g clipPath="url(#ticketClip)">
+                        <rect width="500" height="750" fill="url(#grad1)" />
+                        
+                        {/* Header Background */}
+                        <rect width="500" height="180" fill="#1e3a8a" />
+                        <image 
+                            href="https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&q=80&w=800"
+                            width="500" height="180" preserveAspectRatio="xMidYMid slice" opacity="0.4"
+                        />
+                        
+                        {/* Logo / Title */}
+                        <text x="50%" y="80" textAnchor="middle" fill="white" fontSize="28" fontWeight="900" letterSpacing="2">KOVA-GO</text>
+                        <text x="50%" y="110" textAnchor="middle" fill="#93c5fd" fontSize="12" fontWeight="700">CONFIRMACIÓN DE RESERVA</text>
+                        
+                        {/* Content */}
+                        <g transform="translate(40, 220)">
+                            {/* Reservation Code */}
+                            <text x="0" y="0" fill="#64748b" fontSize="10" fontWeight="700">CÓDIGO DE RESERVA</text>
+                            <text x="0" y="25" fill="#0f172a" fontSize="22" fontWeight="900">{reservation.code}</text>
+                            
+                            {/* Property */}
+                            <g transform="translate(0, 70)">
+                                <text x="0" y="0" fill="#64748b" fontSize="10" fontWeight="700">ALOJAMIENTO</text>
+                                <text x="0" y="22" fill="#0f172a" fontSize="16" fontWeight="800">{reservation.property?.name}</text>
+                                <text x="0" y="38" fill="#64748b" fontSize="11" width="400">{reservation.property?.address}</text>
+                            </g>
+                            
+                            {/* Dates */}
+                            <g transform="translate(0, 150)">
+                                <g>
+                                    <text x="0" y="0" fill="#64748b" fontSize="10" fontWeight="700">CHECK-IN</text>
+                                    <text x="0" y="20" fill="#0f172a" fontSize="14" fontWeight="700">{new Date(reservation.check_in).toLocaleDateString()}</text>
+                                </g>
+                                <g transform="translate(200, 0)">
+                                    <text x="0" y="0" fill="#64748b" fontSize="10" fontWeight="700">CHECK-OUT</text>
+                                    <text x="0" y="20" fill="#0f172a" fontSize="14" fontWeight="700">{new Date(reservation.check_out).toLocaleDateString()}</text>
+                                </g>
+                            </g>
+                            
+                            {/* Guest & Guests Count */}
+                            <g transform="translate(0, 210)">
+                                <g>
+                                    <text x="0" y="0" fill="#64748b" fontSize="10" fontWeight="700">HUÉSPED</text>
+                                    <text x="0" y="20" fill="#0f172a" fontSize="14" fontWeight="700">{reservation.guest?.name}</text>
+                                </g>
+                                <g transform="translate(200, 0)">
+                                    <text x="0" y="0" fill="#64748b" fontSize="10" fontWeight="700">PERSONAJES</text>
+                                    <text x="0" y="20" fill="#0f172a" fontSize="14" fontWeight="700">{reservation.guests_count} Personas</text>
+                                </g>
+                            </g>
+                        </g>
+
+                        {/* Divider Dot Line */}
+                        <line x1="40" y1="560" x2="460" y2="560" stroke="#e2e8f0" strokeWidth="2" strokeDasharray="5,5" />
+                        
+                        {/* Footer / QR Section */}
+                        <g transform="translate(40, 600)">
+                            <text x="0" y="10" fill="#64748b" fontSize="10" fontWeight="700">TOTAL A PAGAR AL LLEGAR</text>
+                            <text x="0" y="45" fill="#1e3a8a" fontSize="32" fontWeight="900">S/{Number(reservation.total).toFixed(2)}</text>
+                            
+                            {/* Fake QR Placeholder */}
+                            <g transform="translate(320, -10)">
+                                <rect width="100" height="100" fill="#f1f5f9" rx="8" />
+                                <rect x="10" y="10" width="80" height="80" fill="transparent" stroke="#1e3a8a" strokeWidth="2" strokeDasharray="4,2" />
+                                <text x="50" y="60" textAnchor="middle" fill="#1e3a8a" fontSize="10" fontWeight="700">QR CODE</text>
+                            </g>
+                        </g>
+                    </g>
+                </svg>
+                
+                {/* Close/Download Button */}
+                <div className="mt-8 flex justify-center gap-4">
+                    <button 
+                        onClick={() => window.print()} 
+                        className="bg-white text-slate-900 px-6 py-3 rounded-full font-bold shadow-xl hover:bg-slate-50 transition-all flex items-center gap-2"
+                    >
+                        <span className="material-symbols-outlined text-xl">print</span>
+                        Imprimir Ticket
+                    </button>
+                    <button 
+                        onClick={onClose} 
+                        className="bg-brand-primary text-white px-8 py-3 rounded-full font-bold shadow-xl hover:brightness-110 transition-all"
+                    >
+                        Finalizar
+                    </button>
+                </div>
             </div>
-            <div>
-                <p style={{ fontWeight: 800, margin: 0, fontSize: 15 }}>
-                    ¡Reserva Confirmada!
-                </p>
-                <p style={{ margin: 0, fontSize: 12, opacity: 0.9 }}>
-                    Recibirás un correo de confirmación pronto
-                </p>
-            </div>
-            <button
-                onClick={onDismiss}
-                style={{
-                    background: "rgba(255,255,255,0.25)",
-                    border: "none",
-                    borderRadius: 8,
-                    color: "white",
-                    padding: "4px 10px",
-                    cursor: "pointer",
-                    fontWeight: 700,
-                    fontSize: 16,
-                    marginLeft: "auto",
-                }}
-            >
-                ×
-            </button>
         </div>
     );
 }
@@ -776,11 +464,38 @@ function SuccessToast({ onDismiss }) {
 ───────────────────────────────────────── */
 export default function CheckoutPage() {
     const { checkoutData } = useCheckoutStore();
+    const { auth } = usePage().props;
     const [showMap, setShowMap] = useState(false);
-    const [showPayment, setShowPayment] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
+    const [reservationData, setReservationData] = useState(null);
     const [booked, setBooked] = useState(false);
 
-    // Si no hay datos, redirigir a inicio o mostrar mensaje
+    // 1. Auth Check
+    if (!auth.user) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-50 flex-col gap-6 p-6 text-center">
+                <div className="w-24 h-24 bg-brand-primary/10 text-brand-primary rounded-full flex items-center justify-center mb-2">
+                    <span className="material-symbols-outlined text-5xl">lock</span>
+                </div>
+                <div>
+                    <h2 className="text-2xl font-black text-slate-900 mb-2">Inicia sesión para continuar</h2>
+                    <p className="text-slate-500 max-w-sm mx-auto">
+                        Para asegurar tu reserva, necesitas estar identificado en Kova-Go.
+                    </p>
+                </div>
+                <div className="flex gap-4">
+                    <Link href="/" className="px-8 py-3 rounded-full font-bold text-slate-600 bg-white border border-slate-200">
+                        Volver
+                    </Link>
+                    <Link href="/login" className="px-8 py-3 rounded-full font-bold text-white bg-brand-primary shadow-lg shadow-brand-primary/30">
+                        Iniciar Sesión
+                    </Link>
+                </div>
+            </div>
+        );
+    }
+
+    // 2. No Data Check
     if (!checkoutData) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gray-50 flex-col gap-4">
@@ -793,7 +508,11 @@ export default function CheckoutPage() {
     }
 
     const { property, room, dates, guests, pricing } = checkoutData;
-    const formatD = (d) => d ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).format(d) : '';
+    const formatD = (d) => {
+        if (!d) return '';
+        const dateObj = typeof d === 'string' ? new Date(d + (d.includes('T') ? '' : 'T00:00:00')) : d;
+        return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).format(dateObj);
+    };
 
     return (
         <>
@@ -835,13 +554,25 @@ export default function CheckoutPage() {
             `}</style>
 
             {showMap && <MapModal onClose={() => setShowMap(false)} />}
-            {showPayment && (
-                <PaymentModal
-                    onClose={() => setShowPayment(false)}
-                    onSuccess={() => setBooked(true)}
+            {showConfirm && (
+                <ConfirmModal
+                    onClose={() => setShowConfirm(false)}
+                    onSuccess={(data) => {
+                        setReservationData(data);
+                        setBooked(true);
+                        setShowConfirm(false);
+                    }}
                 />
             )}
-            {booked && <SuccessToast onDismiss={() => setBooked(false)} />}
+            {booked && (
+                <DigitalTicket 
+                    reservation={reservationData} 
+                    onClose={() => {
+                        setBooked(false);
+                        window.location.href = "/"; 
+                    }} 
+                />
+            )}
 
             <div className="font-display mx-auto max-w-6xl w-full px-4 md:px-6 py-8">
                 <div className="mb-8">
@@ -902,7 +633,7 @@ export default function CheckoutPage() {
                                             <span className="material-symbols-outlined text-base">
                                                 wifi
                                             </span>
-                                            <span>Free High-Speed Wi-Fi</span>
+                                            <span>Wi-Fi de alta velocidad gratuito</span>
                                         </div>
                                     </div>
                                 </div>
@@ -916,13 +647,13 @@ export default function CheckoutPage() {
                                     1
                                 </span>
                                 <h2 className="text-xl font-bold">
-                                    Booking Details
+                                    Detalles de la Reserva
                                 </h2>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div className="space-y-1">
                                     <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                                        Dates
+                                        Fechas
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="material-symbols-outlined text-brand-primary text-sm">
@@ -935,20 +666,20 @@ export default function CheckoutPage() {
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                                        Guests
+                                        Huéspedes
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="material-symbols-outlined text-brand-primary text-sm">
                                             group
                                         </span>
                                         <p className="text-slate-900 font-medium">
-                                            {guests} Adultos
+                                            {guests} {guests > 1 ? 'Personas' : 'Persona'}
                                         </p>
                                     </div>
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                                        Room Type
+                                        Tipo de Habitación    
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <span className="material-symbols-outlined text-brand-primary text-sm">
@@ -993,33 +724,33 @@ export default function CheckoutPage() {
                         {/* Price Summary */}
                         <div className="s4 bg-white rounded-xl shadow-sm border border-slate-200 p-6">
                             <h3 className="text-lg font-bold mb-4">
-                                Price Summary
+                                Resumen de Precio
                             </h3>
                             <div className="space-y-1">
                                 <div className="fee-row flex justify-between text-slate-600 px-2 py-2">
-                                    <span>{pricing.nights} noches × US${(pricing.subtotal / pricing.nights).toFixed(2)}</span>
-                                    <span>US${pricing.subtotal.toFixed(2)}</span>
+                                    <span>{pricing.nights} noches × S/{(pricing.subtotal / pricing.nights).toFixed(2)}</span>
+                                    <span>S/{pricing.subtotal.toFixed(2)}</span>
                                 </div>
                                 <div className="fee-row flex justify-between text-slate-600 px-2 py-2">
                                     <span>Cargo por huesped</span>
-                                    <span>US${pricing.guestFee.toFixed(2)}</span>
+                                    <span>S/{pricing.guestFee.toFixed(2)}</span>
                                 </div>
                                 <div className="fee-row flex justify-between text-slate-600 px-2 py-2">
                                     <span>Impuestos y tasas</span>
-                                    <span>US${pricing.taxes.toFixed(2)}</span>
+                                    <span>S/{pricing.taxes.toFixed(2)}</span>
                                 </div>
                                 <hr className="border-slate-100 my-2" />
                                 <div className="flex justify-between text-xl font-bold text-slate-900 px-2">
-                                    <span>Total (USD)</span>
+                                    <span>Total (S/)</span>
                                     <span className="text-brand-primary">
-                                        US${pricing.total.toFixed(2)}
+                                        S/{pricing.total.toFixed(2)}
                                     </span>
                                 </div>
                             </div>
 
                             <button
                                 className={`pay-btn${booked ? " done" : ""} my-5 w-full font-bold py-4 rounded-lg shadow-lg`}
-                                onClick={() => !booked && setShowPayment(true)}
+                                onClick={() => !booked && setShowConfirm(true)}
                                 style={{
                                     background: booked
                                         ? "linear-gradient(135deg,#22c55e,#16a34a)"
@@ -1045,7 +776,7 @@ export default function CheckoutPage() {
                                         Reserva Confirmada
                                     </>
                                 ) : (
-                                    "Complete Payment & Book Now"
+                                    "Confirmar Reserva Ahora"
                                 )}
                             </button>
 

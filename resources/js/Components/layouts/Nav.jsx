@@ -59,12 +59,20 @@ export const Nav = () => {
                         {auth?.user ? (
                             <UserMenu user={auth.user} />
                         ) : (
-                            <Link
-                                href={route("login")}
-                                className="bg-brand-secondary border border-white/40 text-white px-5 py-2 rounded-md font-bold hover:bg-orange-600 shadow-md transition-all duration-300"
-                            >
-                                Inicia sesión
-                            </Link>
+                            <div className="flex items-center space-x-3">
+                                <Link
+                                    href={route("register")}
+                                    className="text-white border-2 border-brand-surface px-5 py-1.5 rounded-md font-bold hover:bg-brand-orange hover:text-white transition-all duration-300"
+                                >
+                                    Registrarse
+                                </Link>
+                                <Link
+                                    href={route("login")}
+                                    className="bg-brand-orange text-white px-5 py-2 rounded-md font-bold hover:bg-orange-600 shadow-lg transition-all duration-300"
+                                >
+                                    Inicia sesión
+                                </Link>
+                            </div>
                         )}
                     </div>
 
@@ -163,26 +171,49 @@ export const Nav = () => {
                                 </ListItem>
                             </>
                         ) : (
-                            <ListItem disablePadding>
-                                <Link
-                                    href={route("login")}
-                                    className="w-full"
-                                    onClick={toggleMobileMenu}
-                                >
-                                    <ListItemButton className=" bg-transparent rounded-lg  hover:bg-orange-600 transition-colors w-full">
-                                        <ListItemText
-                                            primary="Inicia sesión"
-                                            sx={{
-                                                "& .MuiListItemText-primary": {
-                                                    color: "white",
-                                                    fontWeight: 700,
-                                                    textAlign: "center",
-                                                },
-                                            }}
-                                        />
-                                    </ListItemButton>
-                                </Link>
-                            </ListItem>
+                            <>
+                                <ListItem disablePadding className="mb-3">
+                                    <Link
+                                        href={route("login")}
+                                        className="w-full"
+                                        onClick={toggleMobileMenu}
+                                    >
+                                        <ListItemButton className="bg-brand-orange rounded-lg hover:bg-orange-600 transition-colors w-full py-3 shadow-md">
+                                            <ListItemText
+                                                primary="Inicia sesión"
+                                                sx={{
+                                                    "& .MuiListItemText-primary": {
+                                                        color: "white",
+                                                        fontWeight: 800,
+                                                        textAlign: "center",
+                                                        fontSize: '1.1rem'
+                                                    },
+                                                }}
+                                            />
+                                        </ListItemButton>
+                                    </Link>
+                                </ListItem>
+                                <ListItem disablePadding>
+                                    <Link
+                                        href={route("register")}
+                                        className="w-full"
+                                        onClick={toggleMobileMenu}
+                                    >
+                                        <ListItemButton className="bg-transparent border-2 border-brand-orange rounded-lg hover:bg-brand-orange/10 transition-colors w-full py-2.5">
+                                            <ListItemText
+                                                primary="Registrarse"
+                                                sx={{
+                                                    "& .MuiListItemText-primary": {
+                                                        color: "white",
+                                                        fontWeight: 600,
+                                                        textAlign: "center",
+                                                    },
+                                                }}
+                                            />
+                                        </ListItemButton>
+                                    </Link>
+                                </ListItem>
+                            </>
                         )}
                     </List>
 

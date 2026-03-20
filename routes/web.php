@@ -235,6 +235,10 @@ Route::middleware(['auth', 'profile.completed'])->group(function () {
       Route::get('/active', [HostReservasController::class, 'active'])->name('active');
       Route::get('/history', [HostReservasController::class, 'history'])->name('history');
       Route::get('/cancelled', [HostReservasController::class, 'cancelled'])->name('cancelled');
+      
+      Route::post('/{reservation}/accept', [HostReservasController::class, 'accept'])->name('accept');
+      Route::post('/{reservation}/reject', [HostReservasController::class, 'reject'])->name('reject');
+      Route::post('/{reservation}/arrived', [HostReservasController::class, 'markArrived'])->name('arrived');
     });
 
     Route::prefix('profile')->name('profile.')->group(function () {
@@ -264,6 +268,10 @@ Route::middleware(['auth', 'profile.completed'])->group(function () {
   Route::middleware('role:guest')->group(function () {
     Route::get('/reservations', [\App\Http\Controllers\Guest\GuestReservationsController::class, 'index'])->name('guest.reservations');
     Route::get('/reservations/{code}', [\App\Http\Controllers\Guest\GuestReservationsController::class, 'show'])->name('guest.reservations.show');
+    Route::post('/reservations/{reservation}/arrived', [\App\Http\Controllers\Guest\GuestReservationsController::class, 'markArrived'])->name('guest.reservations.arrived');
+    
+    // Reseñas
+    Route::post('/reviews', [\App\Http\Controllers\Guest\ReviewController::class, 'store'])->name('guest.reviews.store');
   });
 });
 

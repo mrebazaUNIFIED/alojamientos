@@ -82,7 +82,7 @@ export const Explicacion = () => {
         {
             icon: <CalendarIcon />,
             title: "Reserva ahora, paga en el alojamiento",
-            description: "Cancelación GRATIS en la mayoría de las habitaciones",
+            description: "Sin pagos online. Rápido, fácil y privado. \nCancelación gratuita en la mayoría de las opciones.",
         },
         {
             icon: <CommunityIcon />,
@@ -111,12 +111,11 @@ export const Explicacion = () => {
                             Excelencia garantizada
                         </h6>
                         <h2 className="text-4xl md:text-5xl font-black text-brand-heading leading-tight">
-                            Mejorando tu experiencia de viaje
+                            Encuentra habitaciones por horas cerca de ti
                         </h2>
                     </div>
                     <p className="text-slate-600 max-w-sm text-lg">
-                        No solo ofrecemos alojamiento; creamos momentos que
-                        permanecerán contigo para siempre.
+                        Reserva en minutos y disfruta con total privacidad.
                     </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -132,7 +131,8 @@ export const Explicacion = () => {
                             Reserva ahora, paga en el alojamiento
                         </h3>
                         <p className="text-slate-600 leading-relaxed">
-                            Cancelación GRATIS en la mayoría de las habitaciones
+                            Sin pagos online. Rápido, fácil y privado.
+                            <span className="text-brand-primary2">Cancelación gratuita en la mayoría de las opciones</span>
                         </p>
                     </div>
                     {/* Card 2 */}
@@ -144,12 +144,10 @@ export const Explicacion = () => {
                             </span>
                         </div>
                         <h3 className="text-brand-heading text-xl font-bold mb-3">
-                            Más de 300 millones de comentarios de la comunidad
-                            viajera
+                            Elige tu habitación antes de llegar
                         </h3>
                         <p className="text-slate-600 leading-relaxed">
-                            Consigue información fiable de gente que viaja como
-                            tú
+                            Mira fotos reales y precios claros, sin sorpresas.
                         </p>
                     </div>
                     {/* Card 3 */}
@@ -161,11 +159,9 @@ export const Explicacion = () => {
                             </span>
                         </div>
                         <h3 className="text-brand-heading text-xl font-bold mb-3">
-                            Atención al cliente de confianza, 24/7
-                        </h3>
+                            Privacidad y comodidad garantizada                        </h3>
                         <p className="text-slate-600 leading-relaxed">
-                            Te ayudamos cuando lo necesites
-                        </p>
+                            Espacios pensados para disfrutar sin interrupciones.                        </p>
                     </div>
                 </div>
             </div>

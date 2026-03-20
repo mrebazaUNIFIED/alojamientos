@@ -14,8 +14,8 @@ const StatCard = ({ label, value, Icon }) => (
 );
 
 const STATUS_STYLE = {
-    active:   { bg: "#f0fdf4", color: "#15803d" },
-    pending:  { bg: "#fffbeb", color: "#b45309" },
+    active: { bg: "#f0fdf4", color: "#15803d" },
+    pending: { bg: "#fffbeb", color: "#b45309" },
     inactive: { bg: "#f3f4f6", color: "#6b7280" },
     rejected: { bg: "#fef2f2", color: "#b91c1c" },
 };
@@ -38,7 +38,7 @@ export default function Rendimiento({ propertyStats, monthlyRevenue, summary }) 
 
             {/* KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
-                <StatCard label="Revenue Total" value={summary.totalRevenue} Icon={DollarSign} />
+                <StatCard label="Ingresos  Total" value={summary.totalRevenue} Icon={DollarSign} />
                 <StatCard label="Reservas Completadas" value={summary.totalCompleted} Icon={CalendarCheck} />
                 <StatCard label="Propiedades" value={summary.totalProperties} Icon={Building} />
             </div>

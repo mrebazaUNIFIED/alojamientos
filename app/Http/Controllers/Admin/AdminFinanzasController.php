@@ -94,12 +94,17 @@ class AdminFinanzasController extends Controller
     }
 
     // ── Reportes ───────────────────────────────────────────────────────────────
-    public function reports()
+    public function reports(Request $request)
     {
-        // Monthly revenue for last 12 months
+        $startDate = $request->input('start_date') ? \Carbon\Carbon::parse($request->input('start_date'))->startOfDay() : now()->startOfYear();
+        $endDate = $request->input('end_date') ? \Carbon\Carbon::parse($request->input('end_date'))->endOfDay() : now()->endOfDay();
+
+        // Monthly revenue for the selected range or last 12 months
         $monthlyRevenue = [];
-        for ($i = 11; $i >= 0; $i--) {
-            $month = now()->subMonths($i);
+        $monthsToFetch = $request->input('start_date') ? $startDate->diffInMonths($endDate) + 1 : 12;
+        
+        for ($i = $monthsToFetch - 1; $i >= 0; $i--) {
+            $month = (clone $endDate)->subMonths($i);
             $revenue  = Reservation::where('status', 'checked_out')
                 ->whereMonth('created_at', $month->month)
                 ->whereYear('created_at', $month->year)
@@ -108,6 +113,7 @@ class AdminFinanzasController extends Controller
                 ->whereMonth('created_at', $month->month)
                 ->whereYear('created_at', $month->year)
                 ->sum('platform_fee') ?? 0;
+            
             $monthlyRevenue[] = [
                 'month'   => $month->format('M Y'),
                 'revenue' => (float)$revenue,
@@ -115,9 +121,23 @@ class AdminFinanzasController extends Controller
             ];
         }
 
-        // Top properties by revenue
+        // Filtered summary for the specific range
+        $totalRevenue = Reservation::where('status', 'checked_out')
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->sum('total');
+
+        $totalFees = Reservation::where('status', 'checked_out')
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->sum('platform_fee');
+
+        $totalReservations = Reservation::where('status', 'checked_out')
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->count();
+
+        // Top properties in the range
         $topProperties = Reservation::with('property')
             ->where('status', 'checked_out')
+            ->whereBetween('created_at', [$startDate, $endDate])
             ->selectRaw('property_id, SUM(total) as total_revenue, COUNT(*) as total_reservations')
             ->groupBy('property_id')
             ->orderByDesc('total_revenue')
@@ -125,25 +145,22 @@ class AdminFinanzasController extends Controller
             ->get()
             ->map(fn($r) => [
                 'property'            => $r->property?->name ?? 'N/A',
-                'total_revenue'       => 'S/ ' . number_format((float)$r->total_revenue, 2),
+                'total_revenue'       => (float)$r->total_revenue,
                 'total_reservations'  => $r->total_reservations,
             ]);
-
-        $totalAnnualRevenue = Reservation::where('status', 'checked_out')
-            ->whereYear('created_at', now()->year)
-            ->sum('total');
-
-        $totalAnnualFees = Reservation::where('status', 'checked_out')
-            ->whereYear('created_at', now()->year)
-            ->sum('platform_fee');
 
         return Inertia::render('Admin/Finanzas/Reportes', [
             'monthlyRevenue'     => $monthlyRevenue,
             'topProperties'      => $topProperties,
+            'filters'            => [
+                'start_date' => $startDate->format('Y-m-d'),
+                'end_date'   => $endDate->format('Y-m-d'),
+            ],
             'summary'            => [
-                'totalAnnualRevenue' => 'S/ ' . number_format((float)$totalAnnualRevenue, 2),
-                'totalAnnualFees'    => 'S/ ' . number_format((float)$totalAnnualFees, 2),
-                'year'               => now()->year,
+                'totalRevenue'      => (float)$totalRevenue,
+                'totalFees'         => (float)$totalFees,
+                'totalReservations' => $totalReservations,
+                'range'             => $startDate->format('d M Y') . ' - ' . $endDate->format('d M Y'),
             ],
         ]);
     }

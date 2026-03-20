@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Reservation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,10 +16,11 @@ class HostReservasController extends Controller
 
     return Reservation::with([
       'guest:id,name,email',
-      'property:id,name',
+      'property:id,name,district',
       'roomType:id,name',
       'room:id,room_number',
     ])
+    ->select('reservations.*')
       ->whereIn('property_id', $propertyIds)
       ->when(
         $request->search,
@@ -93,5 +95,79 @@ class HostReservasController extends Controller
       'reservations' => $reservations,
       'filters'      => $request->only('search'),
     ]);
+  }
+
+  public function accept(Reservation $reservation)
+  {
+    $reservation->update([
+        'status' => 'confirmed',
+        'confirmed_at' => now(),
+        'confirmed_by' => auth()->id(),
+    ]);
+
+    return back()->with('success', 'Reserva aceptada correctamente.');
+  }
+
+  public function reject(Reservation $reservation, Request $request)
+  {
+    $request->validate([
+        'reason' => 'required|string|max:500',
+    ]);
+
+    $reservation->update([
+        'status' => 'rejected',
+        'rejected_at' => now(),
+        'rejection_reason' => $request->reason,
+    ]);
+
+    return back()->with('success', 'Reserva rechazada.');
+  }
+
+  public function markArrived(Reservation $reservation)
+  {
+    // Solo si está confirmada
+    if ($reservation->status !== 'confirmed') {
+        return back()->with('error', 'La reserva debe estar confirmada para marcar llegada.');
+    }
+
+    $host = auth()->user();
+    $hostProfile = $host->hostProfile;
+
+    // Calcular Comisión
+    $commissionPercent = \App\Models\PlatformSetting::get('commission_percent', 10);
+    $commissionAmount = ($reservation->total * $commissionPercent) / 100;
+
+    // Verificar saldo
+    if (!$hostProfile->hasSufficientBalance($commissionAmount)) {
+        return back()->with('error', 'Saldo insuficiente para procesar la comisión de esta reserva.');
+    }
+
+    \DB::transaction(function () use ($reservation, $hostProfile, $commissionAmount, $host) {
+        $balanceBefore = $hostProfile->balance;
+        $balanceAfter = $balanceBefore - $commissionAmount;
+
+        // 1. Actualizar saldo del host
+        $hostProfile->update(['balance' => $balanceAfter]);
+
+        // 2. Crear transacción
+        \App\Models\BalanceTransaction::create([
+            'host_id' => $host->id,
+            'type' => 'commission',
+            'amount' => $commissionAmount,
+            'balance_before' => $balanceBefore,
+            'balance_after' => $balanceAfter,
+            'reservation_id' => $reservation->id,
+            'processed_by' => $host->id,
+            'notes' => "Comisión por llegada de huésped (Cód: {$reservation->code})",
+        ]);
+
+        // 3. Marcar reserva como LLEGÓ (checked_in)
+        $reservation->update([
+            'status' => 'checked_in',
+            'arrived_at' => now(),
+        ]);
+    });
+
+    return back()->with('success', '¡Llegada confirmada! Se ha descontado la comisión del saldo.');
   }
 }

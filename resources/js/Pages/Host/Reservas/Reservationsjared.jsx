@@ -93,13 +93,13 @@ export function ReservationRow({ reservation, onView, extraCol }) {
             </td>
             <td className="px-5 py-3.5">
                 <div className="flex items-center gap-2.5">
-                    <Avatar name={reservation.guest.name} />
+                    <Avatar name={reservation.guest_name || reservation.guest.name} />
                     <div>
                         <p className="text-sm font-medium text-brand-primary">
-                            {reservation.guest.name}
+                            {reservation.guest_name || reservation.guest.name}
                         </p>
                         <p className="text-xs text-gray-400">
-                            {reservation.guest.email}
+                            {reservation.phone || reservation.guest.email}
                         </p>
                     </div>
                 </div>
@@ -155,12 +155,50 @@ export function ReservationRow({ reservation, onView, extraCol }) {
                 <td className="px-5 py-3.5">{extraCol(reservation)}</td>
             )}
             <td className="px-5 py-3.5">
-                <button
-                    onClick={() => onView(reservation)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-primary border border-brand-gold/40 hover:bg-brand-gold/10 hover:border-brand-gold px-3 py-1.5 rounded-lg transition-all"
-                >
-                    Ver detalle
-                </button>
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        onClick={() => onView(reservation)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-primary border border-brand-gold/40 hover:bg-brand-gold/10 hover:border-brand-gold px-3 py-1.5 rounded-lg transition-all"
+                    >
+                        Ver detalle
+                    </button>
+
+                    {reservation.status === 'pending' && (
+                        <>
+                            <button
+                                onClick={() => router.post(route('host.reservations.accept', reservation.id))}
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+                            >
+                                <span className="material-symbols-outlined text-sm">check_circle</span>
+                                ACEPTAR
+                            </button>
+                            <button
+                                onClick={() => {
+                                    const reason = prompt("Indique el motivo del rechazo:");
+                                    if(reason) router.post(route('host.reservations.reject', reservation.id), { reason });
+                                }}
+                                className="bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+                            >
+                                <span className="material-symbols-outlined text-sm">cancel</span>
+                                RECHAZAR
+                            </button>
+                        </>
+                    )}
+
+                    {reservation.status === 'confirmed' && (
+                        <button
+                            onClick={() => {
+                                if(confirm("¿Confirmas que el cliente ha llegado? Se descontará la comisión de tu saldo.")) {
+                                    router.post(route('host.reservations.arrived', reservation.id));
+                                }
+                            }}
+                            className="bg-brand-primary hover:brightness-110 text-brand-gold text-[10px] font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 shadow-lg shadow-brand-primary/20"
+                        >
+                            <span className="material-symbols-outlined text-sm">hail</span>
+                            CLIENTE LLEGÓ
+                        </button>
+                    )}
+                </div>
             </td>
         </tr>
     );
@@ -198,16 +236,33 @@ export function ReservationModal({ reservation, onClose, actions }) {
                     {/* Huésped */}
                     <Section title="Huésped">
                         <div className="flex items-center gap-3">
-                            <Avatar name={reservation.guest.name} />
+                            <Avatar name={reservation.guest_name || reservation.guest.name} />
                             <div>
                                 <p className="text-sm font-semibold text-brand-primary">
-                                    {reservation.guest.name}
+                                    {reservation.guest_name || reservation.guest.name}
+                                    {reservation.guest_name && (
+                                        <span className="ml-2 text-[10px] bg-slate-100 text-slate-400 px-1.5 py-0.5 rounded uppercase">Alias</span>
+                                    )}
                                 </p>
                                 <p className="text-xs text-gray-400">
-                                    {reservation.guest.email}
+                                    {reservation.phone || "Sin celular registrado"}
                                 </p>
                             </div>
                         </div>
+                        {reservation.arrival_time && (
+                            <div className="mt-3 pt-3 border-t border-gray-100">
+                                <InfoRow 
+                                    icon={<Clock size={12} className="text-brand-gold" />}
+                                    label="Hora Est. Llegada"
+                                    value={reservation.arrival_time}
+                                />
+                                {reservation.expires_at && (
+                                    <p className="text-[10px] text-rose-500 font-bold mt-1">
+                                        ⏱ Límite de espera: {new Date(reservation.expires_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}
+                                    </p>
+                                )}
+                            </div>
+                        )}
                     </Section>
 
                     {/* Propiedad */}

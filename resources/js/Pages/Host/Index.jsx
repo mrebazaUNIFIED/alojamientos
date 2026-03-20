@@ -1,6 +1,6 @@
 import React from "react";
 import DashboardLayout from "../DashboardLayout";
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, router } from "@inertiajs/react";
 import {
     Wallet,
     Building,
@@ -115,7 +115,7 @@ export default function Index({ stats, upcomingReservations, recentReviews }) {
                                         "Huésped",
                                         "Propiedad",
                                         "Fechas",
-                                        "Ingreso",
+                                        "Acciones",
                                     ].map((h, i) => (
                                         <th
                                             key={h}
@@ -163,7 +163,9 @@ export default function Index({ stats, upcomingReservations, recentReviews }) {
                                                             opacity: 0.5,
                                                         }}
                                                     >
-                                                        Estado: {res.status}
+                                                        {res.status === 'pending' ? '🕒 Pendiente' : '✅ Confirmada'} 
+                                                        {res.arrival_time && ` · Llegada: ${res.arrival_time}`}
+                                                        {res.phone && ` · 📱 ${res.phone}`}
                                                     </p>
                                                 </div>
                                             </div>
@@ -177,7 +179,39 @@ export default function Index({ stats, upcomingReservations, recentReviews }) {
                                             <p className="text-xs" style={{ color: "#2A2A2A", opacity: 0.6 }}>hasta {res.check_out}</p>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <p className="text-sm font-bold" style={{ color: "#15803d" }}>{res.total}</p>
+                                            <div className="flex items-center gap-2">
+                                                {res.status === 'pending' && (
+                                                    <div className="flex gap-1">
+                                                        <button 
+                                                            onClick={() => router.post(route('host.reservations.accept', res.id))}
+                                                            className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 transition-colors"
+                                                            title="Aceptar"
+                                                        >
+                                                            <CheckCircle size={16} />
+                                                        </button>
+                                                        <button 
+                                                            onClick={() => {
+                                                                const reason = prompt("Motivo de rechazo:");
+                                                                if(reason) router.post(route('host.reservations.reject', res.id), { reason });
+                                                            }}
+                                                            className="p-1.5 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-100 transition-colors"
+                                                            title="Rechazar"
+                                                        >
+                                                            <XCircle size={16} />
+                                                        </button>
+                                                    </div>
+                                                )}
+                                                {res.status === 'confirmed' && (
+                                                    <button 
+                                                        onClick={() => {
+                                                            if(confirm("¿Confirmas llegada?")) router.post(route('host.reservations.arrived', res.id));
+                                                        }}
+                                                        className="px-3 py-1.5 bg-brand-primary text-brand-gold text-[10px] font-bold rounded-lg hover:brightness-110 transition-all flex items-center gap-1"
+                                                    >
+                                                        <CheckCircle size={12} /> LLEGÓ
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

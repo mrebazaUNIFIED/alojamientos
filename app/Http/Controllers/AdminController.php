@@ -79,14 +79,15 @@ class AdminController extends Controller
 
         return Inertia::render('Admin/Index', [
             'stats' => [
-                'ingresosTotales' => 'S/ ' . number_format($ingresosTotales, 2),
-                'totalReservas' => number_format($totalReservas),
+                'ingresosTotales' => (float)$ingresosTotales,
+                'totalReservas' => $totalReservas,
                 'nuevosAnfitriones' => $nuevosAnfitriones,
-                'usuariosActivos' => number_format($usuariosActivos),
+                'usuariosActivos' => $usuariosActivos,
             ],
             'chartBars' => $chartBars,
             'pendingProperties' => $pendingProperties,
-            'recentActivity' => $recentActivity
+            'recentActivity' => $recentActivity,
+            'statusDistribution' => Reservation::selectRaw('status, count(*) as count')->groupBy('status')->get(),
         ]);
     }
 }

@@ -358,17 +358,17 @@ export const Comentarios = ({ property }) => {
   const [temasActivos, setTemasActivos] = useState([])
 
   const realReviews = property?.reviews?.map(r => ({
-    nombre: r.user_name || 'Huésped',
+    nombre: r.author || 'Huésped',
     pais: '🇵🇪 Perú',
-    avatar: (r.user_name || 'H')[0],
-    color: '#7c3aed',
-    fecha: new Date(r.created_at).toLocaleDateString(),
-    titulo: 'Comentario',
-    habitacion: 'Habitación estándar',
-    noches: '1 noche',
-    tipo: 'Huésped',
+    avatar: (r.author || 'H')[0],
+    color: '#132B45',
+    fecha: r.date,
+    titulo: r.title || 'Excelente estadía',
+    habitacion: 'Habitación reservada',
+    noches: 'Estadía finalizada',
+    tipo: 'Huésped verificado',
     tema: null,
-    positivo: r.comment,
+    positivo: r.body,
     negativo: null,
     score: parseFloat(r.rating),
   })) || [];

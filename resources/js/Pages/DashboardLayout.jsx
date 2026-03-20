@@ -2,6 +2,7 @@ import { useState } from "react";
 import { usePage } from "@inertiajs/react";
 import Header from "@/Components/layouts/Header";
 import Sidebar from "@/Components/layouts/Sidebar";
+import ToastContainer from "@/Components/ui/ToastContainer";
 
 export default function DashboardLayout({ children }) {
     const { auth } = usePage().props;
@@ -43,6 +44,7 @@ export default function DashboardLayout({ children }) {
                         {children}
                     </div>
                 </main>
+                <ToastContainer />
             </div>
         </div>
     );

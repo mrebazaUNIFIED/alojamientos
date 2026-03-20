@@ -359,12 +359,12 @@ export default function ResultsList({ results = [], viewMode, filters }) {
                                                     <div className="flex items-center justify-end gap-3">
                                                         {property.originalPrice && (
                                                             <span className="text-red-500 line-through text-sm">
-                                                                US${property.originalPrice.toFixed(2)}
+                                                                S/{property.originalPrice.toFixed(2)}
                                                             </span>
                                                         )}
                                                         <div className="bg-brand-navy rounded-xl">
                                                             <p className="px-4 py-2 text-white font-bold text-lg">
-                                                                US${property.price ? property.price.toFixed(2) : "0.00"}
+                                                                S/{property.price ? property.price.toFixed(2) : "0.00"}
                                                             </p>
                                                         </div>
                                                     </div>

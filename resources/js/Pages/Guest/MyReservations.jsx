@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import Layout from "@/Pages/Layout";
 import { Head, Link } from "@inertiajs/react";
-import { FiCalendar, FiMapPin, FiChevronRight, FiInbox } from "react-icons/fi";
+import { FiCalendar, FiMapPin, FiChevronRight, FiInbox, FiStar } from "react-icons/fi";
+import ReviewModal from "@/Components/modals/ReviewModal";
 
 const StatusBadge = ({ status }) => {
     const styles = {
@@ -28,28 +29,38 @@ const StatusBadge = ({ status }) => {
 };
 
 export default function MyReservations({ reservations }) {
+    const [selectedReservation, setSelectedReservation] = useState(null);
+    const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+
+    const handleOpenReview = (e, res) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedReservation(res);
+        setIsReviewModalOpen(true);
+    };
+
     return (
         <Layout>
             <Head title="Mis Reservas" />
             
             <div className="max-w-5xl mx-auto px-4 py-12 min-h-[60vh]">
                 <div className="mb-10">
-                    <h1 className="text-4xl font-extrabold text-brand-navy mb-2">Mis Reservas</h1>
-                    <p className="text-brand-body/60 font-medium">Gestiona tus estadías y revisa tus próximos viajes.</p>
+                    <h1 className="text-4xl font-extrabold text-brand-navy mb-2 tracking-tighter">Mis Reservas</h1>
+                    <p className="text-brand-body/60 font-medium">Gestiona tus estadías y deja tus comentarios sobre tu experiencia.</p>
                 </div>
 
                 {reservations.length === 0 ? (
-                    <div className="bg-white rounded-3xl p-16 text-center shadow-sm border border-brand-border flex flex-col items-center">
-                        <div className="w-20 h-20 bg-brand-surface rounded-full flex items-center justify-center mb-6">
-                            <FiInbox className="text-brand-cyan w-10 h-10" />
+                    <div className="bg-white rounded-[40px] p-20 text-center shadow-xl shadow-slate-200/50 border border-slate-100 flex flex-col items-center">
+                        <div className="w-24 h-24 bg-slate-50 rounded-3xl flex items-center justify-center mb-8">
+                            <FiInbox className="text-brand-orange w-12 h-12" />
                         </div>
-                        <h2 className="text-2xl font-bold text-brand-navy mb-3">Aún no tienes reservas</h2>
-                        <p className="text-brand-body/60 mb-8 max-w-sm mx-auto">
+                        <h2 className="text-3xl font-black text-brand-navy mb-4 tracking-tight">Aún no tienes reservas</h2>
+                        <p className="text-slate-500 font-medium mb-10 max-w-sm mx-auto leading-relaxed">
                             Explora nuestras propiedades y encuentra el lugar ideal para tu próximo viaje.
                         </p>
                         <Link 
                             href="/" 
-                            className="bg-brand-orange text-white px-8 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-lg shadow-brand-orange/20"
+                            className="bg-brand-navy text-white px-10 py-5 rounded-[24px] font-black text-lg hover:bg-slate-900 transition-all shadow-xl shadow-brand-navy/20 active:scale-95"
                         >
                             Explorar Alojamientos
                         </Link>
@@ -57,62 +68,89 @@ export default function MyReservations({ reservations }) {
                 ) : (
                     <div className="space-y-6">
                         {reservations.map((res) => (
-                            <Link 
-                                key={res.id}
-                                href={route('guest.reservations.show', res.code)}
-                                className="group bg-white rounded-3xl border border-brand-border p-4 sm:p-6 flex flex-col sm:flex-row gap-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                            >
-                                {/* Imagen */}
-                                <div className="w-full sm:w-48 h-32 rounded-2xl overflow-hidden shrink-0">
-                                    <img 
-                                        src={res.property_image || "/assets/placeholders/hotel-placeholder.webp"} 
-                                        alt={res.property_name}
-                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                    />
-                                </div>
+                            <div key={res.id} className="relative">
+                                <Link 
+                                    href={route('guest.reservations.show', res.code)}
+                                    className="group flex bg-white rounded-[32px] border border-slate-100 p-6 flex-col sm:flex-row gap-8 hover:shadow-2xl hover:shadow-slate-200/50 hover:-translate-y-1 transition-all duration-500"
+                                >
+                                    {/* Imagen */}
+                                    <div className="w-full sm:w-56 h-40 rounded-[24px] overflow-hidden shrink-0 shadow-inner">
+                                        <img 
+                                            src={res.property_image || "/assets/placeholders/hotel-placeholder.webp"} 
+                                            alt={res.property_name}
+                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000"
+                                        />
+                                    </div>
 
-                                {/* Contenido */}
-                                <div className="flex-1 flex flex-col justify-between py-1">
-                                    <div>
-                                        <div className="flex justify-between items-start mb-2">
-                                            <h3 className="text-xl font-bold text-brand-navy group-hover:text-brand-orange transition-colors">
-                                                {res.property_name}
-                                            </h3>
-                                            <StatusBadge status={res.status} />
+                                    {/* Contenido */}
+                                    <div className="flex-1 flex flex-col justify-between py-1">
+                                        <div>
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div>
+                                                    <h3 className="text-2xl font-black text-brand-navy group-hover:text-brand-orange transition-colors tracking-tight">
+                                                        {res.property_name}
+                                                    </h3>
+                                                    <div className="flex items-center gap-1.5 mt-1">
+                                                        <FiMapPin className="text-brand-orange" size={12} />
+                                                        <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">{res.room_type}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="flex flex-col items-end gap-2">
+                                                    <StatusBadge status={res.status} />
+                                                    {res.status === 'checked_out' && !res.is_reviewed && (
+                                                        <button
+                                                            onClick={(e) => handleOpenReview(e, res)}
+                                                            className="flex items-center gap-2 px-4 py-2 bg-brand-orange/10 text-brand-orange rounded-xl text-xs font-black uppercase tracking-tight hover:bg-brand-orange hover:text-white transition-all transform hover:scale-105"
+                                                        >
+                                                            <FiStar size={14} fill="currentColor" />
+                                                            Dejar Reseña
+                                                        </button>
+                                                    )}
+                                                    {res.is_reviewed && (
+                                                        <span className="flex items-center gap-1 text-green-600 text-[10px] font-black uppercase tracking-widest bg-green-50 px-3 py-1.5 rounded-lg border border-green-100">
+                                                            <FiStar size={10} fill="currentColor" /> Reseña Enviada
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-6 text-slate-500 text-sm mb-6">
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Estadía</span>
+                                                    <span className="font-bold text-brand-navy">{res.check_in} — {res.check_out}</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="flex items-center gap-4 text-brand-body/60 text-sm mb-4">
-                                            <span className="flex items-center gap-1.5 font-medium">
-                                                <FiCalendar className="text-brand-cyan" />
-                                                {res.check_in} — {res.check_out}
-                                            </span>
-                                            <span className="flex items-center gap-1.5 font-medium">
-                                                <FiMapPin className="text-brand-cyan" />
-                                                {res.room_type}
-                                            </span>
+                                        
+                                        <div className="flex justify-between items-end border-t border-slate-50 pt-5">
+                                            <div className="text-slate-300 text-[10px] font-black uppercase tracking-widest">
+                                                ID RESERVA: <span className="text-slate-400">{res.code}</span>
+                                            </div>
+                                            <div className="text-2xl font-black text-brand-navy tracking-tighter">
+                                                S/ {res.total.toFixed(2)}
+                                            </div>
                                         </div>
                                     </div>
-                                    
-                                    <div className="flex justify-between items-end border-t border-brand-border pt-4">
-                                        <div className="text-brand-body/40 text-[10px] font-bold uppercase tracking-widest">
-                                            Código: <span className="text-brand-navy">{res.code}</span>
-                                        </div>
-                                        <div className="text-lg font-black text-brand-navy">
-                                            S/ {res.total.toFixed(2)}
-                                        </div>
-                                    </div>
-                                </div>
 
-                                {/* Flecha */}
-                                <div className="hidden sm:flex items-center justify-center pr-2">
-                                    <div className="w-10 h-10 rounded-full bg-brand-surface flex items-center justify-center group-hover:bg-brand-orange group-hover:text-white transition-all text-brand-navy">
-                                        <FiChevronRight className="w-5 h-5" />
+                                    {/* Flecha */}
+                                    <div className="hidden lg:flex items-center justify-center pl-4 border-l border-slate-50">
+                                        <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center group-hover:bg-brand-orange group-hover:text-white transition-all duration-500 text-slate-300 shadow-sm">
+                                            <FiChevronRight className="w-6 h-6" />
+                                        </div>
                                     </div>
-                                </div>
-                            </Link>
+                                </Link>
+                            </div>
                         ))}
                     </div>
                 )}
             </div>
+
+            <ReviewModal 
+                isOpen={isReviewModalOpen}
+                onClose={() => setIsReviewModalOpen(false)}
+                reservation={selectedReservation}
+            />
         </Layout>
     );
 }
+
+MyReservations.layout = (page) => <Layout>{page}</Layout>;

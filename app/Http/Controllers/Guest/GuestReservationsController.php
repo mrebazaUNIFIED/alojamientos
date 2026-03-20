@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Guest;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Models\Reservation;
 
@@ -24,6 +25,7 @@ class GuestReservationsController extends Controller
                 return [
                     'id' => $res->id,
                     'code' => $res->code,
+                    'property_id' => $res->property_id,
                     'property_name' => $res->property->name,
                     'property_slug' => $res->property->slug,
                     'property_image' => $res->property->cover_image ? asset('storage/' . $res->property->cover_image) : null,
@@ -33,6 +35,7 @@ class GuestReservationsController extends Controller
                     'total' => (float) $res->total,
                     'status' => $res->status,
                     'created_at' => $res->created_at->diffForHumans(),
+                    'is_reviewed' => $res->review()->exists(),
                 ];
             });
 
@@ -75,7 +78,66 @@ class GuestReservationsController extends Controller
                 'total' => (float) $reservation->total,
                 'status' => $reservation->status,
                 'special_requests' => $reservation->special_requests,
+                'guest_name' => $reservation->guest_name,
+                'phone' => $reservation->phone,
+                'arrival_time' => $reservation->arrival_time,
+                'expires_at' => $reservation->expires_at,
             ]
         ]);
+    }
+
+    public function markArrived(Reservation $reservation, Request $request)
+    {
+        // Validar que la reserva pertenezca al usuario y esté confirmada
+        if ($reservation->guest_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        if ($reservation->status !== 'confirmed') {
+            return back()->with('error', 'Solo puedes marcar tu llegada en reservas confirmadas.');
+        }
+
+        // Si el host ya lo marcó, no hacer nada
+        if ($reservation->arrived_at) {
+            return back()->with('info', 'Tu llegada ya ha sido registrada.');
+        }
+
+        // Similar a la lógica del host, pero activada por el cliente
+        $host = $reservation->property->user;
+        $hostProfile = $host->hostProfile;
+
+        $commissionPercent = \App\Models\PlatformSetting::get('commission_percent', 10);
+        $commissionAmount = ($reservation->total * $commissionPercent) / 100;
+
+        if (!$hostProfile->hasSufficientBalance($commissionAmount)) {
+            // Este es un caso borde: si el host no tiene saldo y el cliente llega.
+            // En este flujo, permitimos la llegada pero el host queda en saldo negativo o debemos manejarlo.
+            // Por simplicidad del "flujo súper simple", permitiremos que proceda y registraremos la deuda.
+        }
+
+        \DB::transaction(function () use ($reservation, $hostProfile, $commissionAmount, $host) {
+            $balanceBefore = $hostProfile->balance;
+            $balanceAfter = $balanceBefore - $commissionAmount;
+
+            $hostProfile->update(['balance' => $balanceAfter]);
+
+            \App\Models\BalanceTransaction::create([
+                'host_id' => $host->id,
+                'type' => 'commission',
+                'amount' => $commissionAmount,
+                'balance_before' => $balanceBefore,
+                'balance_after' => $balanceAfter,
+                'reservation_id' => $reservation->id,
+                'processed_by' => $host->id,
+                'notes' => "Comisión por llegada confirmada por HUESPED (Cód: {$reservation->code})",
+            ]);
+
+            $reservation->update([
+                'status' => 'checked_in',
+                'arrived_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', '¡Llegada confirmada! Que disfrutes tu estadía.');
     }
 }

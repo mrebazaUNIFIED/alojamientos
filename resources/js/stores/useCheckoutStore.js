@@ -5,20 +5,7 @@ const useCheckoutStore = create(
     persist(
         (set, get) => ({
             // Checkout Data
-            property: null,   // { id, name, location, image }
-            room: null,       // { id, name, base_price, category_name }
-            dates: {
-                checkIn: null,
-                checkOut: null,
-            },
-            guests: 1,
-            nights: 0,
-            
-            // Pricing break down
-            subtotal: 0,
-            guestFee: 0,
-            taxes: 0,
-            totalPrice: 0,
+            checkoutData: null,
 
             // Actions
             setCheckoutData: (data) => {
@@ -38,33 +25,34 @@ const useCheckoutStore = create(
                 // Calculate Pricing
                 const basePrice = Number(room.base_price) || 0;
                 const subtotal = basePrice * nights;
-                const guestFee = subtotal * 0.10; // 10% platform fee for example
-                const taxes = subtotal * 0.18;    // 18% IGV for example
-                const totalPrice = subtotal + guestFee + taxes;
+                const guestFee = subtotal * 0.10; // 10% platform fee
+                const taxes = subtotal * 0.18;    // 18% IGV
+                const total = subtotal + guestFee + taxes;
+                const checkInStr = start.toISOString().split("T")[0];
+                const checkOutStr = end.toISOString().split("T")[0];
 
                 set({
-                    property,
-                    room,
-                    dates: { checkIn, checkOut },
-                    guests,
-                    nights,
-                    subtotal,
-                    guestFee,
-                    taxes,
-                    totalPrice
+                    checkoutData: {
+                        property,
+                        room,
+                        dates: { 
+                            checkIn: checkInStr, 
+                            checkOut: checkOutStr 
+                        },
+                        guests,
+                        pricing: {
+                            subtotal,
+                            guestFee,
+                            taxes,
+                            total,
+                            nights
+                        }
+                    }
                 });
             },
 
             clearCheckout: () => set({
-                property: null,
-                room: null,
-                dates: { checkIn: null, checkOut: null },
-                guests: 1,
-                nights: 0,
-                subtotal: 0,
-                guestFee: 0,
-                taxes: 0,
-                totalPrice: 0,
+                checkoutData: null
             })
         }),
         {

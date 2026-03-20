@@ -94,6 +94,9 @@ export const Habitaciones = ({ property }) => {
                 id: property.id,
                 name: property.name,
                 location: property.location,
+                address: property.address,
+                latitude: property.latitude,
+                longitude: property.longitude,
                 image: property.images?.[0] || null,
             },
             room: hab,
@@ -149,7 +152,7 @@ export const Habitaciones = ({ property }) => {
                                                 {hab.name}
                                             </p>
                                             <div className="flex items-center gap-1 text-gray-500 text-xs mt-0.5">
-                                                Precio Base: US${hab.base_price.toFixed(2)} / noche
+                                                Precio Base: S/{hab.base_price.toFixed(2)} / noche
                                                 <BedIcon tipo="double" />
                                             </div>
                                             {hab.description && (

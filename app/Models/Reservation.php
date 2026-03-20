@@ -20,12 +20,18 @@ class Reservation extends Model
     'check_in',
     'check_out',
     'nights',
-    'adults',
-    'children',
+    'guests_count',
     'price_per_night',
     'subtotal',
     'platform_fee',
     'total',
+    'guest_name',
+    'phone',
+    'arrival_time',
+    'arrived_at',
+    'rejected_at',
+    'rejection_reason',
+    'expires_at',
     'status',
     'cancelled_at',
     'cancelled_by',
@@ -46,6 +52,9 @@ class Reservation extends Model
       'total'           => 'decimal:2',
       'cancelled_at'    => 'datetime',
       'confirmed_at'    => 'datetime',
+      'arrived_at'      => 'datetime',
+      'rejected_at'     => 'datetime',
+      'expires_at'      => 'datetime',
     ];
   }
 
@@ -55,15 +64,20 @@ class Reservation extends Model
   {
     static::creating(function (Reservation $reservation) {
       if (empty($reservation->code)) {
-        $reservation->code = self::generateCode();
+        $reservation->code = self::generateCode($reservation->property);
       }
     });
   }
 
-  public static function generateCode(): string
+  public static function generateCode($property = null): string
   {
+    $prefix = 'URB';
+    if ($property && $property->district) {
+        $prefix = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $property->district), 0, 3));
+    }
+
     do {
-      $code = 'URB-' . date('Y') . '-' . str_pad(random_int(1, 999999), 6, '0', STR_PAD_LEFT);
+      $code = $prefix . '-' . random_int(1000, 9999);
     } while (self::where('code', $code)->exists());
 
     return $code;

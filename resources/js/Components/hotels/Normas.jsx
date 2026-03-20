@@ -75,7 +75,7 @@ const ROWS = [
                 <MdKingBed size={18} className="text-gray-500" />
                 Cuna a petición
               </span>
-              <span className="text-sm text-gray-700">US$30 por niño y noche</span>
+              <span className="text-sm text-gray-700">S/30 por niño y noche</span>
             </div>
           </div>
 
@@ -89,7 +89,7 @@ const ROWS = [
                 <MdKingBed size={18} className="text-gray-500" />
                 Cama supletoria a petición
               </span>
-              <span className="text-sm text-gray-700">US$30 por persona y noche</span>
+              <span className="text-sm text-gray-700">S/30 por persona y noche</span>
             </div>
           </div>
 

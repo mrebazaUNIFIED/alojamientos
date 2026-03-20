@@ -62,47 +62,55 @@ export const Selecction = () => {
 
     return (
         <>
-            <section id="search-section" className="relative px-6 lg:px-20 pt-10 pb-20">
-                <div className="max-w-7xl mx-auto">
-                    <div className="relative  rounded-3xl overflow-hidden min-h-[600px] flex flex-col items-center justify-center p-8 text-center bg-primary/5 shadow-2xl">
-                        {/* Hero Image */}
-                        <div className="absolute inset-0 z-0">
-                            <img
-                                className="w-full h-full object-cover brightness-50"
-                                src="/assets/banner/lima.jpg"
-                                alt="Alojamiento en Perú - Kova-Go"
-                            />
-                        </div>
+            <section id="search-section" className="relative w-full overflow-hidden min-h-[85vh] flex flex-col items-center justify-center font-display">
 
-                        {/* Content */}
-                        <div className="relative z-10 w-full space-y-6 animate-fade-in">
-                            <span className="inline-block px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-sm text-white text-xs font-bold uppercase tracking-widest border border-white/30">
-                                Kova-Go
-                            </span>
+                {/* Background Layer: Immersive full-width image */}
+                <div className="absolute inset-0 z-0">
+                    <img
+                        className="w-full h-full object-cover transition-transform duration-[3000ms] hover:scale-105"
+                        src="https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&q=80&w=1920"
+                        alt="Romantic Alojamiento - Kova-Go"
+                    />
+                    {/* Multi-layered Premium Overlays */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-brand-navy/80 via-brand-navy/40 to-transparent"></div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-brand-navy via-transparent to-black/30"></div>
+                </div>
 
-                            <h1 className="text-white text-5xl lg:text-7xl font-black leading-tight tracking-tighter">
-                                Encuentra tu
-                                <br />
-                                <span className="text-brand-goldLight">
-                                    alojamiento ideal
+                {/* Content Container: Centered but allowing full-width impact */}
+                <div className="relative z-10 w-full max-w-7xl mx-auto px-6 py-20 flex flex-col items-center lg:items-start text-center lg:text-left">
+
+                    <div className="max-w-4xl animate-fade-in-up">
+                        <div className="space-y-6">
+                            <h1 className="text-white text-5xl md:text-7xl lg:text-8xl font-black leading-[1] tracking-tighter drop-shadow-2xl">
+                                <span className="block mb-4 text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.3)] bg-gradient-to-b from-white to-white/80 bg-clip-text text-transparent">
+                                    SORPRENDE A TU PAREJA DESDE
+                                </span>
+                                <span className="bg-gradient-to-r from-brand-gold via-[#FFF1C1] to-brand-gold bg-clip-text text-transparent transform hover:brightness-110 transition-all duration-300">
+                                    EL PRIMER MOMENTO
                                 </span>
                             </h1>
 
-                            <p className="text-white text-lg lg:text-2xl  max-w-xl mx-auto font-bold">
-                                Hoteles económicos, estancias de lujo y
-                                experiencias únicas en todo el Perú.
-                            </p>
+                            <div className="h-2 w-24 bg-brand-orange rounded-full shadow-[0_0_20px_rgba(241,110,34,0.5)]"></div>
 
-                            {/* Glassmorphism Search Bar wrapper */}
-                            <div className="mt-12 w-full max-w-5xl mx-auto">
+                            <p className="text-white/90 text-3xl lg:text-4xl font-medium max-w-2xl leading-relaxed drop-shadow-lg">
+                                Reserva habitaciones por horas con <span className="text-brand-cyan font-bold">total privacidad</span>.
+                                <br className="hidden md:block" />
+                                Un espacio exclusivo para ustedes dos.
+                            </p>
+                        </div>
+
+                        {/* Search Bar Wrapper: Integrated and Premium */}
+                        <div className="mt-16 w-full max-w-5xl transform transition-all duration-500 hover:scale-[1.01]">
+                            <div className="bg-white/10 backdrop-blur-xl p-2 rounded-[2.5rem] border border-white/20 shadow-[0_25px_80px_-15px_rgba(0,0,0,0.6)]">
                                 <Buscar handleSearch={handleSearch} />
                             </div>
                         </div>
-
-                        {/* Geometric Decorations */}
-                        <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-primary/20 rounded-full blur-3xl"></div>
                     </div>
                 </div>
+
+                {/* Subtle Decorative Elements */}
+                <div className="absolute top-20 right-[10%] w-64 h-64 bg-brand-gold/10 rounded-full blur-[100px] animate-pulse"></div>
+                <div className="absolute bottom-20 left-[20%] w-96 h-96 bg-brand-cyan/10 rounded-full blur-[120px] animate-pulse delay-1000"></div>
             </section>
 
             <Snackbar

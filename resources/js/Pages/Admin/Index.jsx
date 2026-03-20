@@ -15,7 +15,20 @@ import {
     Receipt,
     ChevronRight,
     ArrowUpRight,
+    Download,
 } from "lucide-react";
+import {
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    ResponsiveContainer,
+    Cell,
+    PieChart,
+    Pie
+} from "recharts";
 
 // ─── Componentes ─────────────────────────────────────────────────────────────
 
@@ -33,17 +46,24 @@ const colorMap = {
     users: { color: "#0B1F33", bg: "#f0f4f8" },
 };
 
-const StatCard = ({ label, value, change, up, icon: Icon }) => (
-    <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+const STATUS_COLORS = {
+    confirmed: "#C9A24D",
+    checked_out: "#15803d",
+    cancelled: "#b91c1c",
+    pending: "#132B45",
+};
+
+const StatCard = ({ label, value, change, up, icon: Icon, isCurrency }) => (
+    <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
         <div className="flex items-start justify-between mb-4">
             <div
-                className="p-2.5 rounded-xl"
+                className="p-3 rounded-xl shadow-inner"
                 style={{ backgroundColor: "#132B45" }}
             >
-                <Icon size={20} color="#C9A24D" />
+                <Icon size={22} color="#C9A24D" />
             </div>
             <span
-                className="text-xs font-bold flex items-center gap-1 px-2.5 py-1 rounded-full"
+                className="text-xs font-bold flex items-center gap-1 px-3 py-1.5 rounded-full shadow-sm"
                 style={
                     up
                         ? { color: "#15803d", backgroundColor: "#f0fdf4" }
@@ -55,21 +75,21 @@ const StatCard = ({ label, value, change, up, icon: Icon }) => (
             </span>
         </div>
         <p
-            className="text-sm font-medium"
-            style={{ color: "#2A2A2A", opacity: 0.6 }}
+            className="text-sm font-semibold uppercase tracking-wider mb-1"
+            style={{ color: "#64748b" }}
         >
             {label}
         </p>
         <h3
-            className="text-2xl font-extrabold mt-1 tracking-tight"
+            className="text-3xl font-black tracking-tight"
             style={{ color: "#0B1F33" }}
         >
-            {value}
+            {isCurrency ? `S/ ${value.toLocaleString()}` : value.toLocaleString()}
         </h3>
     </div>
 );
 
-export default function Index({ stats, chartBars, pendingProperties, recentActivity }) {
+export default function Index({ stats, chartBars, pendingProperties, recentActivity, statusDistribution }) {
     const statsArray = [
         {
             label: "Ingresos Totales",
@@ -77,6 +97,7 @@ export default function Index({ stats, chartBars, pendingProperties, recentActiv
             change: "Mensual",
             up: true,
             icon: Wallet,
+            isCurrency: true,
         },
         {
             label: "Total Reservas",
@@ -101,108 +122,174 @@ export default function Index({ stats, chartBars, pendingProperties, recentActiv
         },
     ];
 
+    const pieData = statusDistribution.map(item => ({
+        name: item.status,
+        value: item.count,
+        color: STATUS_COLORS[item.status] || "#cbd5e1"
+    }));
+
     return (
-        <div className="p-6 sm:p-8 min-h-screen">
+        <div className="p-6 sm:p-8 min-h-screen bg-[#f8fafc]">
             <Head title="Dashboard Admin" />
 
             {/* Page header */}
-            <div className="mb-8 flex items-center justify-between">
+            <div className="mb-10 flex items-center justify-between">
                 <div>
                     <h1
-                        className="text-2xl font-extrabold tracking-tight"
+                        className="text-3xl font-black tracking-tight"
                         style={{ color: "#0B1F33" }}
                     >
-                        Dashboard <span style={{ color: "#C9A24D" }}>.</span>
+                        Hola, Admin <span style={{ color: "#C9A24D" }}>.</span>
                     </h1>
                     <p
-                        className="text-sm mt-0.5"
-                        style={{ color: "#2A2A2A", opacity: 0.5 }}
+                        className="text-slate-500 font-medium mt-1"
                     >
-                        Resumen de actividad de la plataforma
+                        Aquí tienes el resumen ejecutivo de hoy.
                     </p>
+                </div>
+                <div className="flex gap-3">
+                    <Link 
+                        href="/admin/finance/reports"
+                        className="bg-white border text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm hover:bg-slate-50 transition-colors flex items-center gap-2"
+                    >
+                        <Download size={16} />
+                        Descargar Reporte
+                    </Link>
+                    <Link 
+                        href="/admin/settings/general"
+                        className="font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-brand-primary/20 hover:scale-[1.02] active:scale-95 transition-all text-sm"
+                        style={{ backgroundColor: '#132B45', color: '#C9A24D' }}
+                    >
+                        Nueva Configuración
+                    </Link>
                 </div>
             </div>
 
             {/* ── Stats ── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
                 {statsArray.map((s) => (
                     <StatCard key={s.label} {...s} />
                 ))}
             </div>
 
-            {/* ── Revenue Chart ── */}
-            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm mb-8">
-                <div className="flex items-center justify-between mb-6">
-                    <div>
-                        <h2
-                            className="text-base font-bold"
+            {/* ── Charts Grid ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+                {/* Revenue Growth (Recharts) */}
+                <div className="lg:col-span-2 bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
+                    <div className="flex items-center justify-between mb-8">
+                        <div>
+                            <h2 className="text-lg font-black text-slate-800">
+                                Crecimiento de Ingresos
+                            </h2>
+                            <p className="text-sm text-slate-500 font-medium mt-1">
+                                Volumen mensual de comisiones (Plataforma)
+                            </p>
+                        </div>
+                        <select
+                            className="text-sm font-bold px-4 py-2 rounded-xl border bg-slate-50 outline-none"
                             style={{ color: "#0B1F33" }}
                         >
-                            Crecimiento de Ingresos
-                        </h2>
-                        <p
-                            className="text-xs mt-0.5"
-                            style={{ color: "#2A2A2A", opacity: 0.5 }}
-                        >
-                            Volumen mensual de reservas
-                        </p>
+                            <option>Últimos 12 meses</option>
+                            <option>Año 2024</option>
+                        </select>
                     </div>
-                    <select
-                        className="text-xs font-bold px-3 py-2 rounded-xl border outline-none"
-                        style={{
-                            backgroundColor: "#F5F5F5",
-                            borderColor: "#e5e7eb",
-                            color: "#0B1F33",
-                        }}
-                    >
-                        <option>Últimos 12 meses</option>
-                        <option>Año 2023</option>
-                        <option>Año 2022</option>
-                    </select>
-                </div>
 
-                {/* Bars */}
-                <div
-                    className="relative rounded-xl p-4 pb-0"
-                    style={{ backgroundColor: "#f9fafb", height: "220px" }}
-                >
-                    <div className="flex items-end justify-between h-full gap-1.5 px-2 pb-8">
-                        {chartBars.map((bar) => (
-                            <div
-                                key={bar.month}
-                                className="flex-1 flex flex-col items-center justify-end gap-1 h-full"
-                            >
-                                <div
-                                    className="w-full rounded-t-lg transition-all duration-300 cursor-pointer group relative"
-                                    style={{
-                                        height: bar.h,
-                                        backgroundColor: "#132B45",
-                                        opacity: 0.6,
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        e.currentTarget.style.opacity = "1";
-                                        e.currentTarget.style.backgroundColor =
-                                            "#C9A24D";
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.currentTarget.style.opacity = "0.6";
-                                        e.currentTarget.style.backgroundColor =
-                                            "#132B45";
+                    <div style={{ height: 320, width: "100%" }}>
+                        <ResponsiveContainer>
+                            <BarChart data={chartBars}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                <XAxis 
+                                    dataKey="month" 
+                                    axisLine={false} 
+                                    tickLine={false} 
+                                    tick={{ fill: '#64748b', fontSize: 12, fontWeight: 600 }}
+                                    dy={10}
+                                />
+                                <YAxis 
+                                    hide 
+                                />
+                                <Tooltip 
+                                    cursor={{ fill: '#f8fafc', radius: 8 }}
+                                    content={({ active, payload }) => {
+                                        if (active && payload && payload.length) {
+                                            return (
+                                                <div className="bg-[#0B1F33] text-white p-4 rounded-xl shadow-2xl border border-white/10">
+                                                    <p className="text-xs font-bold uppercase tracking-wider opacity-60 mb-1">{payload[0].payload.month}</p>
+                                                    <p className="text-lg font-black tracking-tight">S/ {payload[0].value.toLocaleString()}</p>
+                                                </div>
+                                            );
+                                        }
+                                        return null;
                                     }}
                                 />
-                            </div>
-                        ))}
+                                <Bar 
+                                    dataKey="total" 
+                                    fill="#132B45" 
+                                    radius={[8, 8, 0, 0]}
+                                    barSize={40}
+                                >
+                                    {chartBars.map((entry, index) => (
+                                        <Cell 
+                                            key={`cell-${index}`} 
+                                            fill={entry.total === Math.max(...chartBars.map(b => b.total)) ? '#C9A24D' : '#132B45'} 
+                                            fillOpacity={0.8}
+                                        />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
                     </div>
-                    {/* Month labels */}
-                    <div className="absolute bottom-2 left-6 right-6 flex justify-between">
-                        {chartBars.map((bar) => (
-                            <span
-                                key={bar.month}
-                                className="text-[10px] font-bold uppercase flex-1 text-center"
-                                style={{ color: "#2A2A2A", opacity: 0.4 }}
-                            >
-                                {bar.month}
-                            </span>
+                </div>
+
+                {/* Status Distribution (PieChart) */}
+                <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
+                    <h2 className="text-lg font-black text-slate-800 mb-2">
+                        Reservas por Estado
+                    </h2>
+                    <p className="text-sm text-slate-500 font-medium mb-8">
+                        Distribución total histórica
+                    </p>
+
+                    <div style={{ height: 260, width: "100%" }}>
+                        <ResponsiveContainer>
+                            <PieChart>
+                                <Pie
+                                    data={pieData}
+                                    innerRadius={70}
+                                    outerRadius={100}
+                                    paddingAngle={8}
+                                    dataKey="value"
+                                    stroke="none"
+                                >
+                                    {pieData.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={entry.color} />
+                                    ))}
+                                </Pie>
+                                <Tooltip 
+                                    content={({ active, payload }) => {
+                                        if (active && payload && payload.length) {
+                                            return (
+                                                <div className="bg-white p-3 rounded-lg shadow-xl border text-xs font-bold">
+                                                    <span className="capitalize">{payload[0].name}</span>: {payload[0].value}
+                                                </div>
+                                            );
+                                        }
+                                        return null;
+                                    }}
+                                />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </div>
+
+                    <div className="space-y-3 mt-4">
+                        {pieData.map((item, i) => (
+                            <div key={i} className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                                    <span className="text-xs font-bold text-slate-600 capitalize">{item.name}</span>
+                                </div>
+                                <span className="text-xs font-black text-slate-900">{item.value}</span>
+                            </div>
                         ))}
                     </div>
                 </div>

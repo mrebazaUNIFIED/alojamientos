@@ -28,19 +28,21 @@ class HostController extends Controller
 
         $upcomingReservations = Reservation::with(['guest', 'roomType', 'property'])
             ->whereIn('property_id', $propertyIds)
-            ->whereIn('status', ['confirmed'])
-            ->where('check_in', '>=', now())
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->where('check_in', '>=', now()->startOfDay())
             ->orderBy('check_in', 'asc')
             ->take(5)
             ->get()
             ->map(function($res) {
                 return [
                     'id' => $res->id,
-                    'guest' => $res->guest ? $res->guest->name : 'N/A',
+                    'guest' => $res->guest_name ?? ($res->guest ? $res->guest->name : 'N/A'),
+                    'phone' => $res->phone ?? ($res->guest ? $res->guest->phone : ''),
                     'property' => $res->property ? $res->property->name : 'N/A',
                     'room' => $res->roomType ? $res->roomType->name : 'N/A',
                     'check_in' => $res->check_in->format('M d, Y'),
                     'check_out' => $res->check_out->format('M d, Y'),
+                    'arrival_time' => $res->arrival_time,
                     'total' => 'S/ ' . number_format($res->total, 2),
                     'status' => $res->status
                 ];
